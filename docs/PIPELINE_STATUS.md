@@ -1,7 +1,7 @@
 # Статус пайплайна обучения и улучшения `ruasr2`
 
 > **Рабочая ветка:** `feat/tdnnf-training-pipeline`
-> **Текущий активный этап:** `Блок B1 — завершён (следующий: Блок B2)`
+> **Текущий активный этап:** `Блок B2 — завершён (следующий: Блок B3)`
 > **Режим:** Часть I (реализация кода и тестов без установки CUDA-окружения, скачивания корпусов и запуска реального обучения)
 
 ---
@@ -14,8 +14,8 @@
 |---|---|---|---|---|---|---|
 | **Блок 0** | Ветка `feat/tdnnf-training-pipeline` и стартовая документация (`PIPELINE_STATUS.md`, `PIPELINE_ARCHITECTURE.md`) | `[x] done` | `f242465` | `27 total (26 passed, 1 skipped)` | `OK (3 замечания исправлены)` | Ветка создана от `main` (`50e0d6e`) |
 | **Блок A** | Расширение `g2p_variants` и `bigram(min_bigram_count)` + `repack_graph` в `ruasr2/` | `[x] done` | `ba77283` | `27 total (26 passed, 1 skipped) + smoke` | `OK (5 замечаний исправлены)` | Проверена переупаковка `models/e20` во временной папке; полные unit-тесты в Блоке D |
-| **Блок B1** | Окружение обучения (`setup_train_env.cmd`, `requirements-train.txt`, `.gitignore`) и сборщики корпусов (`build_audio_corpus.py`, `build_lm_lexicon.py`) | `[x] done` | `stage(B1): add training env ...` | `27 total (26 passed, 1 skipped) + smoke` | `OK (8 замечаний исправлены)` | Проверена оффлайн-сборка FLAC/Kaldi/`--resume`/LM на синтетике без запуска `setup_train_env.cmd` |
-| **Блок B2** | GPU-архитектура (`torch_tdnnf.py`: `TorchPoveyMFCC`, `AudioAugmenter`, `ChainTdnnfNet`, `export_to_ruasr2`) и `torch_lfmmi.py` | `[ ] pending` | — | — | — | — |
+| **Блок B1** | Окружение обучения (`setup_train_env.cmd`, `requirements-train.txt`, `.gitignore`) и сборщики корпусов (`build_audio_corpus.py`, `build_lm_lexicon.py`) | `[x] done` | `73d6b8b` | `27 total (26 passed, 1 skipped) + smoke` | `OK (8 замечаний исправлены)` | Проверена оффлайн-сборка FLAC/Kaldi/`--resume`/LM на синтетике без запуска `setup_train_env.cmd` |
+| **Блок B2** | GPU-архитектура (`torch_tdnnf.py`: `TorchPoveyMFCC`, `AudioAugmenter`, `ChainTdnnfNet`, `export_to_ruasr2`) и `torch_lfmmi.py` | `[x] done` | `stage(B2): add PyTorch TDNN-F ...` | `27 total (26 passed, 1 skipped) + CPU smoke` | `OK (11 замечаний исправлены)` | PyTorch-тесты паритета подготовлены к Блоку D и запуску в `.venv-train` |
 | **Блок B3** | Оркестратор (`train_pipeline.py`), упаковщик (`compile_bundle.py`), тюнер (`tune_decoder.py`) и конфиги (`train_250h.json`, `train_60h.json`) | `[ ] pending` | — | — | — | — |
 | **Блок C** | Переключатель «Сырой микрофон» в `web/static/` и мягкий `idle pre-roll VAD` (`ASR_IDLE_VAD`) в `web/adapters.py` | `[ ] pending` | — | — | — | — |
 | **Блок D** | Автотесты паритета и регрессии (`tests/test_pipeline.py`) и полный прогон `unittest` | `[ ] pending` | — | — | — | — |
@@ -63,3 +63,13 @@
   3. Защита от утечек `dev <-> train` сделана двусторонней (`train_texts` + `dev_texts`/`dev_hashes`) на случай `--resume` с расширением пресета.
   4. Добавлена обработка ошибок декодирования в `ingest_local_kaldi_dir`.
   5. Убран мёртвый код `or True` в `cast_column`, устранена двойная запись `corpus_summary.json`, добавлена обработка `HTTP 416` в докачке `SLR28` и явная валидация `--sources` в `build_lm_lexicon.py`.
+
+### Блок B2
+* **Проверено:** строгий построчный математический аудит `training/torch_tdnnf.py` и `training/torch_lfmmi.py` против `ruasr2/runtime.py`, `ruasr2/nnet.py`, `ruasr2/objective.py` и `TRAINING_PIPELINE.md`.
+* **Найдено и исправлено (11 замечаний):**
+  1. Заменена одновременная калибровка BN на точную послойную `calibrate_bn` с алгоритмом Chan/Welford в `float64`.
+  2. В `_pad_batch_edge` маска валидных кадров строится и при `lengths=None`, исключая 37 кадров edge-паддинга из статистик BN.
+  3. Добавлен параметр `lengths` в `apply_spec_augment` и `AudioAugmenter.augment_features` для корректного маскирования батчей разной длины; прокинут внешний `rng` в `mix_noise` и `perturb_speed`.
+  4. Добавлена защита `TorchPoveyMFCC` и `FixedBatchNorm` от переполнения `fp16` под AMP (`autocast(enabled=False)` и `float32`-редукции).
+  5. В `torch_lfmmi.py`: заменено `clamp_min(1e-300)` на `torch.finfo(x.dtype).tiny`, `dtype` берётся из `self.initial.dtype`, добавлена валидация `1 <= lengths <= T_max`, поддержка 2D-входов, `ctx.mark_non_differentiable(post_num)`, корректный `w_max` для dense-графа, контекстный менеджер закрытия `ThreadPoolExecutor` и per-utterance `l2_mode="sum"` (ADR-006).
+  6. Зафиксировано реальное рецептивное поле `large` (`left=23, right=14`) в ADR-007.

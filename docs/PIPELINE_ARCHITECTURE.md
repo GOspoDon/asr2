@@ -35,6 +35,16 @@
 * **Обоснование:** Словарный запас в 9,5 тыс. слов ограничивает живую диктовку высоким OOV, а сохранение всех единичных биграмм на словаре 75k раздувает `arcs.npy`. Отсечение редких биграмм удерживает размер `arcs.npy` в пределах 120–220 МБ без нарушения вероятностной нормировки.
 * **Отклонённые альтернативы:** Построение LM только по транскрипциям аудиокорпуса; наивное удаление биграмм без пересчёта `bow`.
 
+### ADR-006: L2-регуляризация выходов в `ChainLFMMICriterion` (`l2_mode="sum"`) и `float64` знаменатель
+* **Решение:** Вычислять знаменатель LF-MMI по умолчанию в `float64` и использовать в `ChainLFMMICriterion` per-utterance нормировку всех слагаемых (`lfmmi`, `xent`, `l2`) с `l2_mode="sum"` (`0.5 * sum_p(scores^2) / L_b`, с опцией переключения на `"mean"`).
+* **Обоснование:** В `float32` экспонента в log-полукольце уходит в underflow уже при перепаде логитов `> 88`, а деление L2-штрафа на `num_pdfs = 1500` ослабляет регуляризацию в ~1500 раз по сравнению со стандартом Kaldi chain, допуская дрейф логитов. Расчёт в `float64` даёт паритет `< 1e-12` против `ruasr2.objective.lf_mmi`.
+* **Отклонённые альтернативы:** `float32`-знаменатель по умолчанию; деление L2 на `num_pdfs` без пересмотра коэффициента `5e-5`.
+
+### ADR-007: Автоматический расчёт рецептивного поля (`left=23, right=14`) и послойная калибровка `BatchNorm`
+* **Решение:** Вычислять `left` и `right` автоматически как сумму `2` (от `input_delta` `Offset(±2)`) и сдвигов всех TDNN-F блоков (`left=23, right=14` для `large`, `left=11, right=8` для `mono`); выполнять этап `calib_bn` строго **послойно** от входа к выходу по алгоритму Chan/Welford в `float64`.
+* **Обоснование:** Учёт `±2` кадров от `input_delta` гарантирует побитное совпадение потокового `Stream._run` и офлайн `Model.acoustic_scores` (в черновой арифметике мастер-плана `24/12` правый контекст дельт не учитывался). Послойная калибровка BN исключает каскадный дрейф распределений глубоких слоёв от первых батчей, а Chan/Welford предотвращает потерю точности на каналах с большим средним (`c0`).
+* **Отклонённые альтернативы:** Жёстко заданный `right=12`; одновременная калибровка всех 14 BN-слоёв за один проход.
+
 ---
 
 ## 2. Устройство и принцип работы модулей
@@ -87,8 +97,23 @@
 * **Ограничения и инварианты:** Все слова в `lexicon_variants.txt` гарантированно присутствуют в `lm_corpus.txt` (без висячих записей); список `--sources` валидируется явно.
 
 ### Блок B2 — GPU-архитектура TDNN-F, MFCC, аугментации и Chain LF-MMI
-* `training/torch_tdnnf.py` — *ожидает реализации*.
-* `training/torch_lfmmi.py` — *ожидает реализации*.
+
+#### `training/torch_tdnnf.py`
+* **Назначение:** GPU-извлечение признаков `MFCC-40`, аугментации аудио и признаков на лету, PyTorch-архитектура `ChainTdnnfNet` (`mono` и `large`) и 1-в-1 экспорт графа и весов в формат `ruasr2`.
+* **Входы и выходы:** PCM16 `(N,)` / `(B, N)` → `TorchPoveyMFCC` → `(B, T, 40)` → `ChainTdnnfNet(feats, lengths, return_xent)` → логиты `(B, (T+2)//3, num_pdfs)` [+ `xent_scores`]; экспорт `export_to_ruasr2` → атомарные `model.json` и `weights.npz` (строго без `output_xent`).
+* **Ключевые классы и функции:** `PROFILES` (`mono`, `large`), `TdnnfProfile`, `AudioAugmenter`, `apply_spec_augment`, `TorchPoveyMFCC`, `FixedBatchNorm`, `TdnnSpliceLinear`, `TdnnfBlock`, `ChainTdnnfNet`, `export_to_ruasr2`.
+* **Принцип работы:**
+  * `TorchPoveyMFCC` воспроизводит формулы `ruasr2.runtime.MFCC` в `float32` с отключённым `autocast` (защита от переполнения `fp16`).
+  * `AudioAugmenter` применяет 3-way speed perturbation (`0.9x/1.0x/1.1x`), свёртку с RIR (`p=0.35`, с компенсацией задержки пика), шум SNR `10–25 дБ` (`p=0.5`), громкость `-12..+6 дБ`, и `apply_spec_augment` с учётом `lengths` (заполнение средним по валидной части `[:L_b]`).
+  * `ChainTdnnfNet` выполняет `edge`-паддинг `(left, right)` по реальным длинам записей (исключая паддинг из масок `FixedBatchNorm`), вычисляет 120-мерный вход `INPUT_DELTA_DESC` + `input_bn`, `tdnn1`, стек TDNN-F блоков (`bypass_scale=0.75`), опциональный `prefinal` (`512->192->512->192`), субсэмплинг `3` и две головы `output_aff` / `output_xent`. Поддерживает послойную калибровку `calibrate_bn` (Chan/Welford в `float64`) и `set_freeze_bn(True)`.
+* **Ограничения и инварианты:** PyTorch-классы требуют окружения `.venv-train`, при этом `AudioAugmenter`, `apply_spec_augment` и `PROFILES` работают на CPU/NumPy без PyTorch.
+
+#### `training/torch_lfmmi.py`
+* **Назначение:** Векторизованный батчевый `Forward–Backward` по знаменателю `context_loop`/`phone_loop` на GPU + многопоточный расчёт числителей `transcript` через `ThreadPoolExecutor` + Numba `@njit(nogil=True)` и полный критерий `ChainLFMMICriterion`.
+* **Входы и выходы:** `scores (B, T, num_pdfs)`, `lengths (B,)`, список графов числителя `num_graphs`, `den_graph` (`ruasr2.objective.Graph`), опционально `xent_scores` → скалярный дифференцируемый лосс и словарь метрик (`lfmmi`, `xent`, `l2`, `total`).
+* **Ключевые классы и функции:** `_fb_nogil`, `DenominatorGraphTorch`, `_LFMMIFunction`, `torch_lfmmi_loss`, `ChainLFMMICriterion`.
+* **Принцип работы:** В `DenominatorGraphTorch` факторизованные бипартитные переходы `g.factors` предвычисляются в плотную матрицу `(G_s, G_t)` в exp-шкале (`float64` по умолчанию), шаг `Forward–Backward` сводится к `scatter_add_` + `matmul` + `logaddexp` с точным маскированием `lengths` (сброс `beta` в `final` на кадре `lengths[b] - 1`). Числители считаются параллельно в `_fb_nogil`, а `ChainLFMMICriterion` добавляет мягкую кросс-энтропию по постериорам числителя `post_num` (вес `0.1`) и L2-штраф выходов (`5e-5`, `l2_mode="sum"` по умолчанию).
+* **Ограничения и инварианты:** Валидирует `1 <= lengths <= T_max`, синхронизирует `dtype` с буферами `self.initial.dtype`, поддерживает 2D и 3D входы, корректно освобождает `ThreadPoolExecutor` (`close()` / context manager).
 
 ### Блок B3 — Оркестратор, упаковщик, тюнер и конфиги
 * `training/train_pipeline.py` — *ожидает реализации*.
