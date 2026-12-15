@@ -1,0 +1,240 @@
+{
+  "start": 0,
+  "config": {
+    "frame-subsampling-factor": "3",
+    "endpoint.silence-phones": "1",
+    "endpoint.rule3.min-trailing-silence": "1",
+    "acoustic-scale": "1",
+    "beam": "10",
+    "min-active": "0",
+    "max-active": "3000"
+  },
+  "nodes": {
+    "input": {
+      "kind": "input",
+      "dim": 40
+    },
+    "stem": {
+      "kind": "component",
+      "component": "stem",
+      "desc": "Scale(0.01, input)"
+    },
+    "b0": {
+      "kind": "component",
+      "component": "b0",
+      "desc": "stem"
+    },
+    "b0a": {
+      "kind": "component",
+      "component": "b0a",
+      "desc": "b0"
+    },
+    "b0n": {
+      "kind": "component",
+      "component": "b0n",
+      "desc": "b0a"
+    },
+    "b0r": {
+      "kind": "component",
+      "component": "b0r",
+      "desc": "b0n"
+    },
+    "b0s": {
+      "kind": "component",
+      "component": "b0s",
+      "desc": "Sum(stem, b0r)"
+    },
+    "b1": {
+      "kind": "component",
+      "component": "b1",
+      "desc": "b0s"
+    },
+    "b1a": {
+      "kind": "component",
+      "component": "b1a",
+      "desc": "b1"
+    },
+    "b1n": {
+      "kind": "component",
+      "component": "b1n",
+      "desc": "b1a"
+    },
+    "b1r": {
+      "kind": "component",
+      "component": "b1r",
+      "desc": "b1n"
+    },
+    "b1s": {
+      "kind": "component",
+      "component": "b1s",
+      "desc": "Sum(b0s, b1r)"
+    },
+    "b2": {
+      "kind": "component",
+      "component": "b2",
+      "desc": "b1s"
+    },
+    "b2a": {
+      "kind": "component",
+      "component": "b2a",
+      "desc": "b2"
+    },
+    "b2n": {
+      "kind": "component",
+      "component": "b2n",
+      "desc": "b2a"
+    },
+    "b2r": {
+      "kind": "component",
+      "component": "b2r",
+      "desc": "b2n"
+    },
+    "b2s": {
+      "kind": "component",
+      "component": "b2s",
+      "desc": "Sum(b1s, b2r)"
+    },
+    "b3": {
+      "kind": "component",
+      "component": "b3",
+      "desc": "b2s"
+    },
+    "b3a": {
+      "kind": "component",
+      "component": "b3a",
+      "desc": "b3"
+    },
+    "b3n": {
+      "kind": "component",
+      "component": "b3n",
+      "desc": "b3a"
+    },
+    "b3r": {
+      "kind": "component",
+      "component": "b3r",
+      "desc": "b3n"
+    },
+    "b3s": {
+      "kind": "component",
+      "component": "b3s",
+      "desc": "Sum(b2s, b3r)"
+    },
+    "head": {
+      "kind": "component",
+      "component": "head",
+      "desc": "b3s"
+    },
+    "output": {
+      "kind": "output",
+      "desc": "head"
+    }
+  },
+  "components": {
+    "stem": {
+      "type": "<NaturalGradientAffineComponent>"
+    },
+    "b0": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        -1,
+        0,
+        1
+      ]
+    },
+    "b0a": {
+      "type": "<NaturalGradientAffineComponent>"
+    },
+    "b0n": {
+      "type": "<BatchNormComponent>",
+      "epsilon": 0.001,
+      "targetrms": 1.0
+    },
+    "b0r": {
+      "type": "<RectifiedLinearComponent>"
+    },
+    "b0s": {
+      "type": "<NoOpComponent>"
+    },
+    "b1": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        -2,
+        0,
+        2
+      ]
+    },
+    "b1a": {
+      "type": "<NaturalGradientAffineComponent>"
+    },
+    "b1n": {
+      "type": "<BatchNormComponent>",
+      "epsilon": 0.001,
+      "targetrms": 1.0
+    },
+    "b1r": {
+      "type": "<RectifiedLinearComponent>"
+    },
+    "b1s": {
+      "type": "<NoOpComponent>"
+    },
+    "b2": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        -3,
+        0,
+        3
+      ]
+    },
+    "b2a": {
+      "type": "<NaturalGradientAffineComponent>"
+    },
+    "b2n": {
+      "type": "<BatchNormComponent>",
+      "epsilon": 0.001,
+      "targetrms": 1.0
+    },
+    "b2r": {
+      "type": "<RectifiedLinearComponent>"
+    },
+    "b2s": {
+      "type": "<NoOpComponent>"
+    },
+    "b3": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        -3,
+        0,
+        3
+      ]
+    },
+    "b3a": {
+      "type": "<NaturalGradientAffineComponent>"
+    },
+    "b3n": {
+      "type": "<BatchNormComponent>",
+      "epsilon": 0.001,
+      "targetrms": 1.0
+    },
+    "b3r": {
+      "type": "<RectifiedLinearComponent>"
+    },
+    "b3s": {
+      "type": "<NoOpComponent>"
+    },
+    "head": {
+      "type": "<NaturalGradientAffineComponent>"
+    }
+  },
+  "left": 9,
+  "right": 9,
+  "network": {
+    "width": 128,
+    "rank": 32,
+    "strides": [
+      1,
+      2,
+      3,
+      3
+    ]
+  }
+}

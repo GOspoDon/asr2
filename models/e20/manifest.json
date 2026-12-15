@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "frontend": "pcm16-16000-mfcc40-25ms-10ms-povey-v1",
+  "family": "context-tdnnf",
+  "phones": [
+    "<eps>",
+    "sil",
+    "a",
+    "b",
+    "bj",
+    "ch",
+    "d",
+    "dj",
+    "e",
+    "f",
+    "fj",
+    "g",
+    "gj",
+    "h",
+    "hj",
+    "i",
+    "j",
+    "k",
+    "kj",
+    "l",
+    "lj",
+    "m",
+    "mj",
+    "n",
+    "nj",
+    "o",
+    "p",
+    "pj",
+    "r",
+    "rj",
+    "s",
+    "sch",
+    "sh",
+    "sj",
+    "t",
+    "tj",
+    "ts",
+    "u",
+    "v",
+    "vj",
+    "y",
+    "z",
+    "zh",
+    "zj"
+  ],
+  "pdfs": 300,
+  "subsampling": 3,
+  "files": {
+    "arcs.npy": {
+      "size": 8300592,
+      "sha256": "5c18c276cfe9b49df81658f3496ebeeb30b2651f0e349ad75da4d1c3359c3285"
+    },
+    "offsets.npy": {
+      "size": 1302468,
+      "sha256": "aa14ff6c06b9070b7b0fae9d0522fd0308b3e20c4b339b974b53f55df4656111"
+    },
+    "final.npy": {
+      "size": 1302464,
+      "sha256": "c97ff9fcd2b69e92fc6bd67a9b6e79efbfb3a2a574b2ccbd3c8e2eb5e7f7989a"
+    },
+    "model.json": {
+      "size": 4634,
+      "sha256": "8571d1f58418fc2b50dded971c3ae61509170f88c6d5f425115feb0ca2b701d6"
+    },
+    "weights.npz": {
+      "size": 449950,
+      "sha256": "1610e529ce7a772e57d3319cd0e1021bc3f358f6c594f8326f785d8c65bbe226"
+    },
+    "transition.npz": {
+      "size": 5310,
+      "sha256": "ca8ea074bf1de631f7fa1ff86416935f5cbd8bd37940d14bba387e425bf2495b"
+    },
+    "words.txt": {
+      "size": 200945,
+      "sha256": "ea2e455d183ca6f9e33bc209ef1ca6ce236cbaa8cf2f52a8e5ba942bce2b5aca"
+    },
+    "lexicon.txt": {
+      "size": 303164,
+      "sha256": "e53dc3584bc465c3a4e2705c41aa27759d7b382f8213b1c2a5c7e86fad9f8e40"
+    },
+    "lm.arpa": {
+      "size": 1408919,
+      "sha256": "48aac63ac7571ebc3560227925989f122d25728bb88b2333de1bbae94f720a4a"
+    },
+    "tree.json": {
+      "size": 17128,
+      "sha256": "774fec5fb7f16df75310253c57e7ccf79495b2a90492a4203404f3255638f2fc"
+    }
+  }
+}

@@ -1,0 +1,902 @@
+{
+  "start": 0,
+  "config": {
+    "min-active": "200",
+    "max-active": "3000",
+    "beam": "10.0",
+    "lattice-beam": "2.0",
+    "acoustic-scale": "1.0",
+    "frame-subsampling-factor": "3",
+    "endpoint.silence-phones": "1:2:3:4:5:6:7:8:9:10",
+    "endpoint.rule2.min-trailing-silence": "0.5",
+    "endpoint.rule3.min-trailing-silence": "1.0",
+    "endpoint.rule4.min-trailing-silence": "2.0",
+    "sample-frequency": "16000",
+    "use-energy": "false",
+    "num-mel-bins": "40",
+    "num-ceps": "40",
+    "low-freq": "20",
+    "high-freq": "7600",
+    "allow-downsample": "true"
+  },
+  "nodes": {
+    "ivector": {
+      "kind": "input",
+      "dim": 40
+    },
+    "input": {
+      "kind": "input",
+      "dim": 40
+    },
+    "input_copy1": {
+      "kind": "dimrange",
+      "src": "input",
+      "off": 0,
+      "dim": 40
+    },
+    "input_copy2": {
+      "kind": "dimrange",
+      "src": "input",
+      "off": 0,
+      "dim": 40
+    },
+    "input_2": {
+      "kind": "component",
+      "component": "input_2",
+      "desc": "Append(input, Sum(Offset(Scale(-1, input_copy1), -1), Offset(input, 1)), Sum(Offset(input, -2), Sum(Offset(input, 2), Scale(-2, input_copy2))))"
+    },
+    "delta": {
+      "kind": "component",
+      "component": "delta",
+      "desc": "input_2"
+    },
+    "input2": {
+      "kind": "component",
+      "component": "input2",
+      "desc": "Append(delta, ReplaceIndex(ivector, t, 0))"
+    },
+    "tdnn1.affine": {
+      "kind": "component",
+      "component": "tdnn1.affine",
+      "desc": "input2"
+    },
+    "tdnn1.relu": {
+      "kind": "component",
+      "component": "tdnn1.relu",
+      "desc": "tdnn1.affine"
+    },
+    "tdnn1.batchnorm": {
+      "kind": "component",
+      "component": "tdnn1.batchnorm",
+      "desc": "tdnn1.relu"
+    },
+    "tdnn1.dropout": {
+      "kind": "component",
+      "component": "tdnn1.dropout",
+      "desc": "tdnn1.batchnorm"
+    },
+    "tdnnf2.linear": {
+      "kind": "component",
+      "component": "tdnnf2.linear",
+      "desc": "tdnn1.dropout"
+    },
+    "tdnnf2.affine": {
+      "kind": "component",
+      "component": "tdnnf2.affine",
+      "desc": "tdnnf2.linear"
+    },
+    "tdnnf2.relu": {
+      "kind": "component",
+      "component": "tdnnf2.relu",
+      "desc": "tdnnf2.affine"
+    },
+    "tdnnf2.batchnorm": {
+      "kind": "component",
+      "component": "tdnnf2.batchnorm",
+      "desc": "tdnnf2.relu"
+    },
+    "tdnnf2.dropout": {
+      "kind": "component",
+      "component": "tdnnf2.dropout",
+      "desc": "tdnnf2.batchnorm"
+    },
+    "tdnnf2.noop": {
+      "kind": "component",
+      "component": "tdnnf2.noop",
+      "desc": "Sum(Scale(0.75, tdnn1.dropout), tdnnf2.dropout)"
+    },
+    "tdnnf3.linear": {
+      "kind": "component",
+      "component": "tdnnf3.linear",
+      "desc": "tdnnf2.noop"
+    },
+    "tdnnf3.affine": {
+      "kind": "component",
+      "component": "tdnnf3.affine",
+      "desc": "tdnnf3.linear"
+    },
+    "tdnnf3.relu": {
+      "kind": "component",
+      "component": "tdnnf3.relu",
+      "desc": "tdnnf3.affine"
+    },
+    "tdnnf3.batchnorm": {
+      "kind": "component",
+      "component": "tdnnf3.batchnorm",
+      "desc": "tdnnf3.relu"
+    },
+    "tdnnf3.dropout": {
+      "kind": "component",
+      "component": "tdnnf3.dropout",
+      "desc": "tdnnf3.batchnorm"
+    },
+    "tdnnf3.noop": {
+      "kind": "component",
+      "component": "tdnnf3.noop",
+      "desc": "Sum(Scale(0.75, tdnnf2.noop), tdnnf3.dropout)"
+    },
+    "tdnnf4.linear": {
+      "kind": "component",
+      "component": "tdnnf4.linear",
+      "desc": "tdnnf3.noop"
+    },
+    "tdnnf4.affine": {
+      "kind": "component",
+      "component": "tdnnf4.affine",
+      "desc": "tdnnf4.linear"
+    },
+    "tdnnf4.relu": {
+      "kind": "component",
+      "component": "tdnnf4.relu",
+      "desc": "tdnnf4.affine"
+    },
+    "tdnnf4.batchnorm": {
+      "kind": "component",
+      "component": "tdnnf4.batchnorm",
+      "desc": "tdnnf4.relu"
+    },
+    "tdnnf4.dropout": {
+      "kind": "component",
+      "component": "tdnnf4.dropout",
+      "desc": "tdnnf4.batchnorm"
+    },
+    "tdnnf4.noop": {
+      "kind": "component",
+      "component": "tdnnf4.noop",
+      "desc": "Sum(Scale(0.75, tdnnf3.noop), tdnnf4.dropout)"
+    },
+    "tdnnf5.linear": {
+      "kind": "component",
+      "component": "tdnnf5.linear",
+      "desc": "tdnnf4.noop"
+    },
+    "tdnnf5.affine": {
+      "kind": "component",
+      "component": "tdnnf5.affine",
+      "desc": "tdnnf5.linear"
+    },
+    "tdnnf5.relu": {
+      "kind": "component",
+      "component": "tdnnf5.relu",
+      "desc": "tdnnf5.affine"
+    },
+    "tdnnf5.batchnorm": {
+      "kind": "component",
+      "component": "tdnnf5.batchnorm",
+      "desc": "tdnnf5.relu"
+    },
+    "tdnnf5.dropout": {
+      "kind": "component",
+      "component": "tdnnf5.dropout",
+      "desc": "tdnnf5.batchnorm"
+    },
+    "tdnnf5.noop": {
+      "kind": "component",
+      "component": "tdnnf5.noop",
+      "desc": "Sum(Scale(0.75, tdnnf4.noop), tdnnf5.dropout)"
+    },
+    "tdnnf6.linear": {
+      "kind": "component",
+      "component": "tdnnf6.linear",
+      "desc": "tdnnf5.noop"
+    },
+    "tdnnf6.affine": {
+      "kind": "component",
+      "component": "tdnnf6.affine",
+      "desc": "tdnnf6.linear"
+    },
+    "tdnnf6.relu": {
+      "kind": "component",
+      "component": "tdnnf6.relu",
+      "desc": "tdnnf6.affine"
+    },
+    "tdnnf6.batchnorm": {
+      "kind": "component",
+      "component": "tdnnf6.batchnorm",
+      "desc": "tdnnf6.relu"
+    },
+    "tdnnf6.dropout": {
+      "kind": "component",
+      "component": "tdnnf6.dropout",
+      "desc": "tdnnf6.batchnorm"
+    },
+    "tdnnf6.noop": {
+      "kind": "component",
+      "component": "tdnnf6.noop",
+      "desc": "Sum(Scale(0.75, tdnnf5.noop), tdnnf6.dropout)"
+    },
+    "tdnnf7.linear": {
+      "kind": "component",
+      "component": "tdnnf7.linear",
+      "desc": "tdnnf6.noop"
+    },
+    "tdnnf7.affine": {
+      "kind": "component",
+      "component": "tdnnf7.affine",
+      "desc": "tdnnf7.linear"
+    },
+    "tdnnf7.relu": {
+      "kind": "component",
+      "component": "tdnnf7.relu",
+      "desc": "tdnnf7.affine"
+    },
+    "tdnnf7.batchnorm": {
+      "kind": "component",
+      "component": "tdnnf7.batchnorm",
+      "desc": "tdnnf7.relu"
+    },
+    "tdnnf7.dropout": {
+      "kind": "component",
+      "component": "tdnnf7.dropout",
+      "desc": "tdnnf7.batchnorm"
+    },
+    "tdnnf7.noop": {
+      "kind": "component",
+      "component": "tdnnf7.noop",
+      "desc": "Sum(Scale(0.75, tdnnf6.noop), tdnnf7.dropout)"
+    },
+    "tdnnf8.linear": {
+      "kind": "component",
+      "component": "tdnnf8.linear",
+      "desc": "tdnnf7.noop"
+    },
+    "tdnnf8.affine": {
+      "kind": "component",
+      "component": "tdnnf8.affine",
+      "desc": "tdnnf8.linear"
+    },
+    "tdnnf8.relu": {
+      "kind": "component",
+      "component": "tdnnf8.relu",
+      "desc": "tdnnf8.affine"
+    },
+    "tdnnf8.batchnorm": {
+      "kind": "component",
+      "component": "tdnnf8.batchnorm",
+      "desc": "tdnnf8.relu"
+    },
+    "tdnnf8.dropout": {
+      "kind": "component",
+      "component": "tdnnf8.dropout",
+      "desc": "tdnnf8.batchnorm"
+    },
+    "tdnnf8.noop": {
+      "kind": "component",
+      "component": "tdnnf8.noop",
+      "desc": "Sum(Scale(0.75, tdnnf7.noop), tdnnf8.dropout)"
+    },
+    "tdnnf9.linear": {
+      "kind": "component",
+      "component": "tdnnf9.linear",
+      "desc": "tdnnf8.noop"
+    },
+    "tdnnf9.affine": {
+      "kind": "component",
+      "component": "tdnnf9.affine",
+      "desc": "tdnnf9.linear"
+    },
+    "tdnnf9.relu": {
+      "kind": "component",
+      "component": "tdnnf9.relu",
+      "desc": "tdnnf9.affine"
+    },
+    "tdnnf9.batchnorm": {
+      "kind": "component",
+      "component": "tdnnf9.batchnorm",
+      "desc": "tdnnf9.relu"
+    },
+    "tdnnf9.dropout": {
+      "kind": "component",
+      "component": "tdnnf9.dropout",
+      "desc": "tdnnf9.batchnorm"
+    },
+    "tdnnf9.noop": {
+      "kind": "component",
+      "component": "tdnnf9.noop",
+      "desc": "Sum(Scale(0.75, tdnnf8.noop), tdnnf9.dropout)"
+    },
+    "tdnnf10.linear": {
+      "kind": "component",
+      "component": "tdnnf10.linear",
+      "desc": "tdnnf9.noop"
+    },
+    "tdnnf10.affine": {
+      "kind": "component",
+      "component": "tdnnf10.affine",
+      "desc": "tdnnf10.linear"
+    },
+    "tdnnf10.relu": {
+      "kind": "component",
+      "component": "tdnnf10.relu",
+      "desc": "tdnnf10.affine"
+    },
+    "tdnnf10.batchnorm": {
+      "kind": "component",
+      "component": "tdnnf10.batchnorm",
+      "desc": "tdnnf10.relu"
+    },
+    "tdnnf10.dropout": {
+      "kind": "component",
+      "component": "tdnnf10.dropout",
+      "desc": "tdnnf10.batchnorm"
+    },
+    "tdnnf10.noop": {
+      "kind": "component",
+      "component": "tdnnf10.noop",
+      "desc": "Sum(Scale(0.75, tdnnf9.noop), tdnnf10.dropout)"
+    },
+    "tdnnf11.linear": {
+      "kind": "component",
+      "component": "tdnnf11.linear",
+      "desc": "tdnnf10.noop"
+    },
+    "tdnnf11.affine": {
+      "kind": "component",
+      "component": "tdnnf11.affine",
+      "desc": "tdnnf11.linear"
+    },
+    "tdnnf11.relu": {
+      "kind": "component",
+      "component": "tdnnf11.relu",
+      "desc": "tdnnf11.affine"
+    },
+    "tdnnf11.batchnorm": {
+      "kind": "component",
+      "component": "tdnnf11.batchnorm",
+      "desc": "tdnnf11.relu"
+    },
+    "tdnnf11.dropout": {
+      "kind": "component",
+      "component": "tdnnf11.dropout",
+      "desc": "tdnnf11.batchnorm"
+    },
+    "tdnnf11.noop": {
+      "kind": "component",
+      "component": "tdnnf11.noop",
+      "desc": "Sum(Scale(0.75, tdnnf10.noop), tdnnf11.dropout)"
+    },
+    "tdnnf12.linear": {
+      "kind": "component",
+      "component": "tdnnf12.linear",
+      "desc": "tdnnf11.noop"
+    },
+    "tdnnf12.affine": {
+      "kind": "component",
+      "component": "tdnnf12.affine",
+      "desc": "tdnnf12.linear"
+    },
+    "tdnnf12.relu": {
+      "kind": "component",
+      "component": "tdnnf12.relu",
+      "desc": "tdnnf12.affine"
+    },
+    "tdnnf12.batchnorm": {
+      "kind": "component",
+      "component": "tdnnf12.batchnorm",
+      "desc": "tdnnf12.relu"
+    },
+    "tdnnf12.dropout": {
+      "kind": "component",
+      "component": "tdnnf12.dropout",
+      "desc": "tdnnf12.batchnorm"
+    },
+    "tdnnf12.noop": {
+      "kind": "component",
+      "component": "tdnnf12.noop",
+      "desc": "Sum(Scale(0.75, tdnnf11.noop), tdnnf12.dropout)"
+    },
+    "prefinal-l": {
+      "kind": "component",
+      "component": "prefinal-l",
+      "desc": "tdnnf12.noop"
+    },
+    "prefinal-chain.affine": {
+      "kind": "component",
+      "component": "prefinal-chain.affine",
+      "desc": "prefinal-l"
+    },
+    "prefinal-chain.relu": {
+      "kind": "component",
+      "component": "prefinal-chain.relu",
+      "desc": "prefinal-chain.affine"
+    },
+    "prefinal-chain.batchnorm1": {
+      "kind": "component",
+      "component": "prefinal-chain.batchnorm1",
+      "desc": "prefinal-chain.relu"
+    },
+    "prefinal-chain.linear": {
+      "kind": "component",
+      "component": "prefinal-chain.linear",
+      "desc": "prefinal-chain.batchnorm1"
+    },
+    "prefinal-chain.batchnorm2": {
+      "kind": "component",
+      "component": "prefinal-chain.batchnorm2",
+      "desc": "prefinal-chain.linear"
+    },
+    "output.affine": {
+      "kind": "component",
+      "component": "output.affine",
+      "desc": "prefinal-chain.batchnorm2"
+    },
+    "output": {
+      "kind": "output",
+      "desc": "output.affine"
+    },
+    "prefinal-xent.affine": {
+      "kind": "component",
+      "component": "prefinal-xent.affine",
+      "desc": "prefinal-l"
+    },
+    "prefinal-xent.relu": {
+      "kind": "component",
+      "component": "prefinal-xent.relu",
+      "desc": "prefinal-xent.affine"
+    },
+    "prefinal-xent.batchnorm1": {
+      "kind": "component",
+      "component": "prefinal-xent.batchnorm1",
+      "desc": "prefinal-xent.relu"
+    },
+    "prefinal-xent.linear": {
+      "kind": "component",
+      "component": "prefinal-xent.linear",
+      "desc": "prefinal-xent.batchnorm1"
+    },
+    "prefinal-xent.batchnorm2": {
+      "kind": "component",
+      "component": "prefinal-xent.batchnorm2",
+      "desc": "prefinal-xent.linear"
+    },
+    "output-xent.affine": {
+      "kind": "component",
+      "component": "output-xent.affine",
+      "desc": "prefinal-xent.batchnorm2"
+    },
+    "output-xent.log-softmax": {
+      "kind": "component",
+      "component": "output-xent.log-softmax",
+      "desc": "output-xent.affine"
+    },
+    "output-xent": {
+      "kind": "output",
+      "desc": "output-xent.log-softmax"
+    }
+  },
+  "components": {
+    "input_2": {
+      "type": "<NoOpComponent>"
+    },
+    "delta": {
+      "type": "<BatchNormComponent>",
+      "dim": 120,
+      "blockdim": 120,
+      "epsilon": 0.0010000000474974513,
+      "targetrms": 1.0
+    },
+    "input2": {
+      "type": "<NoOpComponent>"
+    },
+    "tdnn1.affine": {
+      "type": "<NaturalGradientAffineComponent>"
+    },
+    "tdnn1.relu": {
+      "type": "<RectifiedLinearComponent>"
+    },
+    "tdnn1.batchnorm": {
+      "type": "<BatchNormComponent>",
+      "dim": 640,
+      "blockdim": 640,
+      "epsilon": 0.0010000000474974513,
+      "targetrms": 1.0
+    },
+    "tdnn1.dropout": {
+      "type": "<GeneralDropoutComponent>"
+    },
+    "tdnnf2.linear": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        -1,
+        0
+      ]
+    },
+    "tdnnf2.affine": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        0,
+        1
+      ]
+    },
+    "tdnnf2.relu": {
+      "type": "<RectifiedLinearComponent>"
+    },
+    "tdnnf2.batchnorm": {
+      "type": "<BatchNormComponent>",
+      "dim": 640,
+      "blockdim": 640,
+      "epsilon": 0.0010000000474974513,
+      "targetrms": 1.0
+    },
+    "tdnnf2.dropout": {
+      "type": "<GeneralDropoutComponent>"
+    },
+    "tdnnf2.noop": {
+      "type": "<NoOpComponent>"
+    },
+    "tdnnf3.linear": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        -1,
+        0
+      ]
+    },
+    "tdnnf3.affine": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        0,
+        1
+      ]
+    },
+    "tdnnf3.relu": {
+      "type": "<RectifiedLinearComponent>"
+    },
+    "tdnnf3.batchnorm": {
+      "type": "<BatchNormComponent>",
+      "dim": 640,
+      "blockdim": 640,
+      "epsilon": 0.0010000000474974513,
+      "targetrms": 1.0
+    },
+    "tdnnf3.dropout": {
+      "type": "<GeneralDropoutComponent>"
+    },
+    "tdnnf3.noop": {
+      "type": "<NoOpComponent>"
+    },
+    "tdnnf4.linear": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        -1,
+        0
+      ]
+    },
+    "tdnnf4.affine": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        0,
+        1
+      ]
+    },
+    "tdnnf4.relu": {
+      "type": "<RectifiedLinearComponent>"
+    },
+    "tdnnf4.batchnorm": {
+      "type": "<BatchNormComponent>",
+      "dim": 640,
+      "blockdim": 640,
+      "epsilon": 0.0010000000474974513,
+      "targetrms": 1.0
+    },
+    "tdnnf4.dropout": {
+      "type": "<GeneralDropoutComponent>"
+    },
+    "tdnnf4.noop": {
+      "type": "<NoOpComponent>"
+    },
+    "tdnnf5.linear": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        0
+      ]
+    },
+    "tdnnf5.affine": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        0
+      ]
+    },
+    "tdnnf5.relu": {
+      "type": "<RectifiedLinearComponent>"
+    },
+    "tdnnf5.batchnorm": {
+      "type": "<BatchNormComponent>",
+      "dim": 640,
+      "blockdim": 640,
+      "epsilon": 0.0010000000474974513,
+      "targetrms": 1.0
+    },
+    "tdnnf5.dropout": {
+      "type": "<GeneralDropoutComponent>"
+    },
+    "tdnnf5.noop": {
+      "type": "<NoOpComponent>"
+    },
+    "tdnnf6.linear": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        -3,
+        0
+      ]
+    },
+    "tdnnf6.affine": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        0,
+        3
+      ]
+    },
+    "tdnnf6.relu": {
+      "type": "<RectifiedLinearComponent>"
+    },
+    "tdnnf6.batchnorm": {
+      "type": "<BatchNormComponent>",
+      "dim": 640,
+      "blockdim": 640,
+      "epsilon": 0.0010000000474974513,
+      "targetrms": 1.0
+    },
+    "tdnnf6.dropout": {
+      "type": "<GeneralDropoutComponent>"
+    },
+    "tdnnf6.noop": {
+      "type": "<NoOpComponent>"
+    },
+    "tdnnf7.linear": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        -3,
+        0
+      ]
+    },
+    "tdnnf7.affine": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        0,
+        3
+      ]
+    },
+    "tdnnf7.relu": {
+      "type": "<RectifiedLinearComponent>"
+    },
+    "tdnnf7.batchnorm": {
+      "type": "<BatchNormComponent>",
+      "dim": 640,
+      "blockdim": 640,
+      "epsilon": 0.0010000000474974513,
+      "targetrms": 1.0
+    },
+    "tdnnf7.dropout": {
+      "type": "<GeneralDropoutComponent>"
+    },
+    "tdnnf7.noop": {
+      "type": "<NoOpComponent>"
+    },
+    "tdnnf8.linear": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        -3,
+        0
+      ]
+    },
+    "tdnnf8.affine": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        0,
+        3
+      ]
+    },
+    "tdnnf8.relu": {
+      "type": "<RectifiedLinearComponent>"
+    },
+    "tdnnf8.batchnorm": {
+      "type": "<BatchNormComponent>",
+      "dim": 640,
+      "blockdim": 640,
+      "epsilon": 0.0010000000474974513,
+      "targetrms": 1.0
+    },
+    "tdnnf8.dropout": {
+      "type": "<GeneralDropoutComponent>"
+    },
+    "tdnnf8.noop": {
+      "type": "<NoOpComponent>"
+    },
+    "tdnnf9.linear": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        -3,
+        0
+      ]
+    },
+    "tdnnf9.affine": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        0
+      ]
+    },
+    "tdnnf9.relu": {
+      "type": "<RectifiedLinearComponent>"
+    },
+    "tdnnf9.batchnorm": {
+      "type": "<BatchNormComponent>",
+      "dim": 640,
+      "blockdim": 640,
+      "epsilon": 0.0010000000474974513,
+      "targetrms": 1.0
+    },
+    "tdnnf9.dropout": {
+      "type": "<GeneralDropoutComponent>"
+    },
+    "tdnnf9.noop": {
+      "type": "<NoOpComponent>"
+    },
+    "tdnnf10.linear": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        -3,
+        0
+      ]
+    },
+    "tdnnf10.affine": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        0
+      ]
+    },
+    "tdnnf10.relu": {
+      "type": "<RectifiedLinearComponent>"
+    },
+    "tdnnf10.batchnorm": {
+      "type": "<BatchNormComponent>",
+      "dim": 640,
+      "blockdim": 640,
+      "epsilon": 0.0010000000474974513,
+      "targetrms": 1.0
+    },
+    "tdnnf10.dropout": {
+      "type": "<GeneralDropoutComponent>"
+    },
+    "tdnnf10.noop": {
+      "type": "<NoOpComponent>"
+    },
+    "tdnnf11.linear": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        -3,
+        0
+      ]
+    },
+    "tdnnf11.affine": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        0
+      ]
+    },
+    "tdnnf11.relu": {
+      "type": "<RectifiedLinearComponent>"
+    },
+    "tdnnf11.batchnorm": {
+      "type": "<BatchNormComponent>",
+      "dim": 640,
+      "blockdim": 640,
+      "epsilon": 0.0010000000474974513,
+      "targetrms": 1.0
+    },
+    "tdnnf11.dropout": {
+      "type": "<GeneralDropoutComponent>"
+    },
+    "tdnnf11.noop": {
+      "type": "<NoOpComponent>"
+    },
+    "tdnnf12.linear": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        -3,
+        0
+      ]
+    },
+    "tdnnf12.affine": {
+      "type": "<TdnnComponent>",
+      "offsets": [
+        0
+      ]
+    },
+    "tdnnf12.relu": {
+      "type": "<RectifiedLinearComponent>"
+    },
+    "tdnnf12.batchnorm": {
+      "type": "<BatchNormComponent>",
+      "dim": 640,
+      "blockdim": 640,
+      "epsilon": 0.0010000000474974513,
+      "targetrms": 1.0
+    },
+    "tdnnf12.dropout": {
+      "type": "<GeneralDropoutComponent>"
+    },
+    "tdnnf12.noop": {
+      "type": "<NoOpComponent>"
+    },
+    "prefinal-l": {
+      "type": "<LinearComponent>"
+    },
+    "prefinal-chain.affine": {
+      "type": "<NaturalGradientAffineComponent>"
+    },
+    "prefinal-chain.relu": {
+      "type": "<RectifiedLinearComponent>"
+    },
+    "prefinal-chain.batchnorm1": {
+      "type": "<BatchNormComponent>",
+      "dim": 640,
+      "blockdim": 640,
+      "epsilon": 0.0010000000474974513,
+      "targetrms": 1.0
+    },
+    "prefinal-chain.linear": {
+      "type": "<LinearComponent>"
+    },
+    "prefinal-chain.batchnorm2": {
+      "type": "<BatchNormComponent>",
+      "dim": 192,
+      "blockdim": 192,
+      "epsilon": 0.0010000000474974513,
+      "targetrms": 1.0
+    },
+    "output.affine": {
+      "type": "<NaturalGradientAffineComponent>"
+    },
+    "prefinal-xent.affine": {
+      "type": "<NaturalGradientAffineComponent>"
+    },
+    "prefinal-xent.relu": {
+      "type": "<RectifiedLinearComponent>"
+    },
+    "prefinal-xent.batchnorm1": {
+      "type": "<BatchNormComponent>",
+      "dim": 640,
+      "blockdim": 640,
+      "epsilon": 0.0010000000474974513,
+      "targetrms": 1.0
+    },
+    "prefinal-xent.linear": {
+      "type": "<LinearComponent>"
+    },
+    "prefinal-xent.batchnorm2": {
+      "type": "<BatchNormComponent>",
+      "dim": 192,
+      "blockdim": 192,
+      "epsilon": 0.0010000000474974513,
+      "targetrms": 1.0
+    },
+    "output-xent.affine": {
+      "type": "<NaturalGradientAffineComponent>"
+    },
+    "output-xent.log-softmax": {
+      "type": "<LogSoftmaxComponent>"
+    }
+  },
+  "left": 26,
+  "right": 14
+}

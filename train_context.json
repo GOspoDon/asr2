@@ -1,0 +1,119 @@
+{
+  "data": "data/train",
+  "run": "runs/context",
+  "lexicon": null,
+  "initial_model": "runs/main/model",
+  "seed": 42,
+  "network": {
+    "width": 128,
+    "rank": 32,
+    "strides": [
+      1,
+      2,
+      3,
+      3
+    ]
+  },
+  "schedule": [
+    {
+      "objective": "ce",
+      "epochs": 1,
+      "lr": 0.0002,
+      "anchor_width": 1.5,
+      "realign_from": 1,
+      "freeze_bn": true
+    },
+    {
+      "objective": "lf_mmi",
+      "epochs": 2,
+      "lr": 0.0002,
+      "freeze_bn": true
+    }
+  ],
+  "optimizer": "adam",
+  "batch_size": 4,
+  "clip_norm": 5.0,
+  "checkpoint_batches": 50,
+  "decoder": {
+    "beam": 10,
+    "max_active": 3000,
+    "lm_scale": 1.0,
+    "word_cost": 0.0
+  },
+  "context": {
+    "max_pdfs": 300,
+    "min_frames": 500,
+    "groups": [
+      [
+        "a",
+        "e",
+        "i",
+        "o",
+        "u",
+        "y"
+      ],
+      [
+        "bj",
+        "dj",
+        "fj",
+        "gj",
+        "hj",
+        "kj",
+        "lj",
+        "mj",
+        "nj",
+        "pj",
+        "rj",
+        "sj",
+        "tj",
+        "vj",
+        "zj",
+        "ch",
+        "sch",
+        "j"
+      ],
+      [
+        "b",
+        "d",
+        "g",
+        "z",
+        "zh",
+        "v",
+        "bj",
+        "dj",
+        "gj",
+        "zj",
+        "vj"
+      ],
+      [
+        "p",
+        "t",
+        "k",
+        "f",
+        "s",
+        "sh",
+        "ts",
+        "ch",
+        "sch",
+        "pj",
+        "tj",
+        "kj",
+        "fj",
+        "sj"
+      ],
+      [
+        "m",
+        "n",
+        "l",
+        "r",
+        "j",
+        "mj",
+        "nj",
+        "lj",
+        "rj"
+      ]
+    ]
+  },
+  "phone_lm": "bigram",
+  "export_stages": true
+}

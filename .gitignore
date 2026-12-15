@@ -1,0 +1,15 @@
+/models/*
+!/models/russian/
+!/models/e20/
+/runs/
+/.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+/data/
+/experiments/
+web/.saved_dirs.json

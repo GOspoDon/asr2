@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Живая диктовка — ASR</title>
+  <link rel="stylesheet" href="/static/styles.css?v=3" />
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="title-wrap">
+        <h1>Живая диктовка</h1>
+        <span class="subtitle">Локальное распознавание речи</span>
+      </div>
+      <div id="statusBadge" class="status-badge" data-state="idle">
+        <span class="status-dot"></span>
+        <span id="statusText">Подключение…</span>
+      </div>
+    </header>
+
+    <section class="card controls">
+      <div class="field-row">
+        <label for="modelSelect">Модель распознавания</label>
+        <div class="model-picker">
+          <select id="modelSelect" disabled>
+            <option value="">Загрузка списка моделей…</option>
+          </select>
+          <button id="browseFolderBtn" class="btn-secondary" type="button" title="Выбрать папку с моделями на диске">
+            Выбрать папку…
+          </button>
+          <button id="refreshModelsBtn" class="btn-secondary" type="button" title="Пересканировать папки моделей">
+            Обновить
+          </button>
+        </div>
+        <div id="modelMeta" class="model-meta"></div>
+      </div>
+
+      <form id="registerPathForm" class="path-form hidden">
+        <input
+          id="customPathInput"
+          type="text"
+          placeholder="Путь к папке модели, например: models/russian или C:\models\ru"
+          autocomplete="off"
+        />
+        <button class="btn-secondary" type="submit">Добавить</button>
+      </form>
+
+      <div class="record-area">
+        <button id="recordBtn" class="btn-record" type="button" disabled>
+          <span class="record-icon" aria-hidden="true"></span>
+          <span id="recordBtnLabel">Начать диктовку</span>
+        </button>
+
+        <div class="meter-wrap" aria-label="Уровень микрофона">
+          <div id="levelBar" class="meter-bar"></div>
+        </div>
+      </div>
+
+      <div id="errorBox" class="error-box hidden" role="alert"></div>
+    </section>
+
+    <section class="card transcript-card">
+      <div class="transcript-header">
+        <span class="transcript-title">Распознанный текст</span>
+        <div class="transcript-actions">
+          <button id="copyBtn" class="btn-ghost" type="button" disabled>Копировать</button>
+          <button id="clearBtn" class="btn-ghost" type="button" disabled>Очистить</button>
+        </div>
+      </div>
+
+      <div id="transcriptBox" class="transcript-box" aria-live="polite"><span id="placeholderText" class="placeholder">Нажмите «Начать диктовку» и говорите в микрофон…</span><span id="finalText" class="final-text"></span><span id="partialText" class="partial-text"></span></div>
+    </section>
+  </main>
+
+  <script src="/static/app.js?v=2"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "data": "data/train",
+  "run": "runs/main",
+  "lexicon": null,
+  "initial_model": null,
+  "seed": 42,
+  "network": {"width": 128, "rank": 32, "strides": [1, 2, 3, 3]},
+  "schedule": [
+    {"objective": "ce", "epochs": 4, "lr": 0.001},
+    {"objective": "lf_mmi", "epochs": 2, "lr": 0.0002}
+  ],
+  "optimizer": "adam",
+  "batch_size": 4,
+  "clip_norm": 5.0,
+  "checkpoint_batches": 50,
+  "decoder": {"beam": 10, "max_active": 3000, "lm_scale": 1.0, "word_cost": 0.0}
+}
