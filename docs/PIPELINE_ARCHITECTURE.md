@@ -65,9 +65,26 @@
 * **Ограничения и инварианты:** `discount` строго в `(0, 1)`, `min_bigram_count >= 1`, `max_vocab >= 1`, параметры декодера валидируются; семейство `chain-context` (`models/russian`) явно отклоняется. Без зависимостей от PyTorch/Kaldi/Vosk.
 
 ### Блок B1 — Окружение обучения и сборщики корпусов (`asr2/training/`)
-* `training/requirements-train.txt`, `setup_train_env.cmd` — *ожидает реализации*.
-* `training/build_audio_corpus.py` — *ожидает реализации*.
-* `training/build_lm_lexicon.py` — *ожидает реализации*.
+
+#### `training/requirements-train.txt`, `setup_train_env.cmd` и `.gitignore`
+* **Назначение:** Создание изолированного виртуального окружения обучения `asr2/.venv-train` с PyTorch CUDA (`cu128`), `datasets`, `soundfile`, `sounddevice`, `scipy`, `numba`, `numpy`, `tqdm`, `threadpoolctl` и editable-установкой `ruasr2` (`--no-deps`).
+* **Входы и выходы:** Запускается пользователем вручную на Этапе 0 (`setup_train_env.cmd`) → каталог `asr2/.venv-train` (исключён из Git через `/.venv-train/` в `.gitignore`).
+* **Принцип работы:** Проверяет наличие Python `>= 3.13` (согласно `pyproject.toml`), ставит `torch` из индекса `cu128`, затем зависимости обучения и `ruasr2`, в конце проверяет `torch.cuda.is_available()`.
+* **Ограничения и инварианты:** Боевой `.venv`, `ruasr2/` и `web/` остаются без PyTorch и `datasets`.
+
+#### `training/build_audio_corpus.py` (Этап 1)
+* **Назначение:** Потоковая сборка и фильтрация русского аудиокорпуса (`sova_rudevices`, `rulibrispeech`, `Golos crowd/farfield` и локальные Kaldi-каталоги) в сжатый без потерь FLAC 16 кГц mono + скачивание и индексация `SLR28 RIRS_NOISES`.
+* **Входы и выходы:** Пресет (`smoke` / `60h` / `120h` / `250h`), `--out-dir`, `--local-kaldi-dirs`, `--download-noises`, `--resume` → `audio/<split>/<source>/*.flac`, `manifest.jsonl`, Kaldi-каталоги `train/`, `dev_sova/`, `dev_ruls/`, `dev_golos/`, `dev_all/` (`wav.scp`, `text`), `corpus_summary.json`, `augment_rirs_noises/{rir_list.txt,noise_list.txt}`.
+* **Ключевые классы и функции:** `CorpusBuilder`, `to_pcm16_mono_16k`, `clean_russian_text`, `filter_utterance`, `write_flac_atomic`, `export_kaldi_splits`, `download_rirs_noises`, `index_rirs_noises`.
+* **Принцип работы:** Декодирует поток HF с `Audio(decode=False)` через `soundfile` и полифазный ресемплинг `resample_poly`; применяет 5 оффлайн-фильтров (длительность `0.6–20.0 с`, темп `3–25 симв/с`, `RMS >= -50 dBFS`, клиппинг `< 5%` при `|x| >= 0.998`, только кириллица без цифр/латиницы, SHA-256 по PCM16); собирает `dev_*` до `train` и поддерживает двустороннюю блокировку пересечений текстов и аудио (`dev_hashes`, `dev_texts`, `train_texts`) даже при `--resume` с расширением пресета. Запись FLAC и `wav.scp`/`text` атомарна, распаковка ZIP защищена от Zip Slip, докачка `SLR28` обрабатывает `HTTP 416`.
+* **Ограничения и инварианты:** 6-й фильтр (акустический Data Cleaning) выполняется позже, в `train_pipeline.py` (`align_clean`). Имена локальных каталогов санитизируются для совместимости с `wav.scp`.
+
+#### `training/build_lm_lexicon.py` (Этап 2)
+* **Назначение:** Формирование текстового корпуса LM, словаря произношений до `75 000` слов (с вариантами редукции гласных) и референсной биграммной `lm.arpa`.
+* **Входы и выходы:** `--train-kaldi-text` (повтор `--acoustic-text-repeat 5`), `--extra-text`, `--stress-dict`, онлайн-источники (`tatoeba`, `taiga`, отключаемые `--no-download`) → `lexicon_variants.txt`, `lm_corpus.txt`, `lm.arpa`, `lm_summary.json`.
+* **Ключевые функции:** `clean_sentence`, `parse_stress_dict`, `iter_tatoeba_sentences`, `iter_ud_taiga_sentences`, `build_lm_and_lexicon`.
+* **Принцип работы:** Нормализует и фильтрует фразы (кириллица без цифр/латиницы), взвешивает частоты слов, выбирает топ-`max_vocab` слов, генерирует до `max_variants=2` произношений через `ruasr2.g2p.g2p_variants` с учётом словаря ударений (индекс или маркеры `+`, `'`, `\u0301`), отфильтровывает OOV-предложения и атомарно записывает `lexicon_variants.txt`, `lm_corpus.txt` и `lm.arpa` (`ruasr2.graph.bigram` с `min_bigram_count=2`).
+* **Ограничения и инварианты:** Все слова в `lexicon_variants.txt` гарантированно присутствуют в `lm_corpus.txt` (без висячих записей); список `--sources` валидируется явно.
 
 ### Блок B2 — GPU-архитектура TDNN-F, MFCC, аугментации и Chain LF-MMI
 * `training/torch_tdnnf.py` — *ожидает реализации*.

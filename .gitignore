@@ -3,6 +3,7 @@
 !/models/e20/
 /runs/
 /.venv/
+/.venv-train/
 __pycache__/
 *.py[cod]
 *.egg-info/

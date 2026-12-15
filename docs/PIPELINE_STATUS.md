@@ -1,7 +1,7 @@
 # Статус пайплайна обучения и улучшения `ruasr2`
 
 > **Рабочая ветка:** `feat/tdnnf-training-pipeline`
-> **Текущий активный этап:** `Блок A — завершён (следующий: Блок B1)`
+> **Текущий активный этап:** `Блок B1 — завершён (следующий: Блок B2)`
 > **Режим:** Часть I (реализация кода и тестов без установки CUDA-окружения, скачивания корпусов и запуска реального обучения)
 
 ---
@@ -13,8 +13,8 @@
 | Этап | Описание | Статус | Коммит | Тесты | Независимое ревью | Заметки / метрики |
 |---|---|---|---|---|---|---|
 | **Блок 0** | Ветка `feat/tdnnf-training-pipeline` и стартовая документация (`PIPELINE_STATUS.md`, `PIPELINE_ARCHITECTURE.md`) | `[x] done` | `f242465` | `27 total (26 passed, 1 skipped)` | `OK (3 замечания исправлены)` | Ветка создана от `main` (`50e0d6e`) |
-| **Блок A** | Расширение `g2p_variants` и `bigram(min_bigram_count)` + `repack_graph` в `ruasr2/` | `[x] done` | `stage(A): extend G2P ...` | `27 total (26 passed, 1 skipped) + smoke` | `OK (5 замечаний исправлены)` | Проверена переупаковка `models/e20` во временной папке; полные unit-тесты в Блоке D |
-| **Блок B1** | Окружение обучения (`setup_train_env.cmd`, `requirements-train.txt`, `.gitignore`) и сборщики корпусов (`build_audio_corpus.py`, `build_lm_lexicon.py`) | `[ ] pending` | — | — | — | — |
+| **Блок A** | Расширение `g2p_variants` и `bigram(min_bigram_count)` + `repack_graph` в `ruasr2/` | `[x] done` | `ba77283` | `27 total (26 passed, 1 skipped) + smoke` | `OK (5 замечаний исправлены)` | Проверена переупаковка `models/e20` во временной папке; полные unit-тесты в Блоке D |
+| **Блок B1** | Окружение обучения (`setup_train_env.cmd`, `requirements-train.txt`, `.gitignore`) и сборщики корпусов (`build_audio_corpus.py`, `build_lm_lexicon.py`) | `[x] done` | `stage(B1): add training env ...` | `27 total (26 passed, 1 skipped) + smoke` | `OK (8 замечаний исправлены)` | Проверена оффлайн-сборка FLAC/Kaldi/`--resume`/LM на синтетике без запуска `setup_train_env.cmd` |
 | **Блок B2** | GPU-архитектура (`torch_tdnnf.py`: `TorchPoveyMFCC`, `AudioAugmenter`, `ChainTdnnfNet`, `export_to_ruasr2`) и `torch_lfmmi.py` | `[ ] pending` | — | — | — | — |
 | **Блок B3** | Оркестратор (`train_pipeline.py`), упаковщик (`compile_bundle.py`), тюнер (`tune_decoder.py`) и конфиги (`train_250h.json`, `train_60h.json`) | `[ ] pending` | — | — | — | — |
 | **Блок C** | Переключатель «Сырой микрофон» в `web/static/` и мягкий `idle pre-roll VAD` (`ASR_IDLE_VAD`) в `web/adapters.py` | `[ ] pending` | — | — | — | — |
@@ -54,3 +54,12 @@
   3. В `repack_graph` запрещён `max_vocab < 1` и добавлена валидация параметров декодера (`beam`, `max_active`, `lm_scale`, `word_cost`, `min_trailing_silence`).
   4. Для `in-place` переупаковки (`out_dir == model_dir`) добавлен временный staging-каталог с атомарным переносом после `validate(full=True)`.
   5. Расширенные автотесты Блока A запланированы и будут добавлены в `tests/test_pipeline.py` (Блок D).
+
+### Блок B1
+* **Проверено:** `.gitignore`, `setup_train_env.cmd`, `training/requirements-train.txt`, `training/build_audio_corpus.py`, `training/build_lm_lexicon.py` — изоляция `.venv-train`, отсутствие импортов `training` в `ruasr2/` и `web/`, 5 оффлайн-фильтров качества, защита от Zip Slip, атомарность и `--resume`.
+* **Найдено и исправлено (8 замечаний):**
+  1. `setup_train_env.cmd` приведён в соответствие с `pyproject.toml` (`Python >= 3.13`).
+  2. Добавлена санитизация имён `--local-kaldi-dirs` для защиты `wav.scp` от пробелов в `utt_id`.
+  3. Защита от утечек `dev <-> train` сделана двусторонней (`train_texts` + `dev_texts`/`dev_hashes`) на случай `--resume` с расширением пресета.
+  4. Добавлена обработка ошибок декодирования в `ingest_local_kaldi_dir`.
+  5. Убран мёртвый код `or True` в `cast_column`, устранена двойная запись `corpus_summary.json`, добавлена обработка `HTTP 416` в докачке `SLR28` и явная валидация `--sources` в `build_lm_lexicon.py`.
