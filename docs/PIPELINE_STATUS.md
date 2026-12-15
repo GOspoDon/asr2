@@ -1,7 +1,7 @@
 # Статус пайплайна обучения и улучшения `ruasr2`
 
 > **Рабочая ветка:** `feat/tdnnf-training-pipeline`
-> **Текущий активный этап:** `Блок 0 — завершён (следующий: Блок A)`
+> **Текущий активный этап:** `Блок A — завершён (следующий: Блок B1)`
 > **Режим:** Часть I (реализация кода и тестов без установки CUDA-окружения, скачивания корпусов и запуска реального обучения)
 
 ---
@@ -12,8 +12,8 @@
 
 | Этап | Описание | Статус | Коммит | Тесты | Независимое ревью | Заметки / метрики |
 |---|---|---|---|---|---|---|
-| **Блок 0** | Ветка `feat/tdnnf-training-pipeline` и стартовая документация (`PIPELINE_STATUS.md`, `PIPELINE_ARCHITECTURE.md`) | `[x] done` | `docs(pipeline): initialize ...` | `27 total (26 passed, 1 skipped)` | `OK (3 замечания исправлены)` | Ветка создана от `main` (`50e0d6e`) |
-| **Блок A** | Расширение `g2p_variants` и `bigram(min_bigram_count)` + `repack_graph` в `ruasr2/` | `[ ] pending` | — | — | — | — |
+| **Блок 0** | Ветка `feat/tdnnf-training-pipeline` и стартовая документация (`PIPELINE_STATUS.md`, `PIPELINE_ARCHITECTURE.md`) | `[x] done` | `f242465` | `27 total (26 passed, 1 skipped)` | `OK (3 замечания исправлены)` | Ветка создана от `main` (`50e0d6e`) |
+| **Блок A** | Расширение `g2p_variants` и `bigram(min_bigram_count)` + `repack_graph` в `ruasr2/` | `[x] done` | `stage(A): extend G2P ...` | `27 total (26 passed, 1 skipped) + smoke` | `OK (5 замечаний исправлены)` | Проверена переупаковка `models/e20` во временной папке; полные unit-тесты в Блоке D |
 | **Блок B1** | Окружение обучения (`setup_train_env.cmd`, `requirements-train.txt`, `.gitignore`) и сборщики корпусов (`build_audio_corpus.py`, `build_lm_lexicon.py`) | `[ ] pending` | — | — | — | — |
 | **Блок B2** | GPU-архитектура (`torch_tdnnf.py`: `TorchPoveyMFCC`, `AudioAugmenter`, `ChainTdnnfNet`, `export_to_ruasr2`) и `torch_lfmmi.py` | `[ ] pending` | — | — | — | — |
 | **Блок B3** | Оркестратор (`train_pipeline.py`), упаковщик (`compile_bundle.py`), тюнер (`tune_decoder.py`) и конфиги (`train_250h.json`, `train_60h.json`) | `[ ] pending` | — | — | — | — |
@@ -45,3 +45,12 @@
   1. Уточнена запись базовых тестов (`27 total (26 passed, 1 skipped)` вместо `27 passed, 1 skipped`).
   2. Добавлена колонка `Проверка / ревью` в таблицу Части II `PIPELINE_STATUS.md`.
   3. Добавлен явный шаблон описания модуля в раздел 2 `PIPELINE_ARCHITECTURE.md`.
+
+### Блок A
+* **Проверено:** `ruasr2/g2p.py`, `ruasr2/graph.py`, `ruasr2/__main__.py` — независимость от PyTorch/Kaldi/Vosk, обратная совместимость `g2p_word`/`bigram`/`export`, точность редукции гласных в рамках 43 фонем, нормировка `sum P(b|a) == 1.0` при `min_bigram_count >= 2`, защита от `chain-context` и валидация `repack_graph`.
+* **Найдено и исправлено (5 замечаний):**
+  1. В `g2p_variants` редукция `o -> a` ограничена строго буквой `о` (`ch == "о"`), чтобы буква `ё` в сложных словах (`трёхколёсный`) не редуцировалась в `a`.
+  2. В `bigram` интервал `discount` сужен до `(0, 1)` (исключён `math domain error` на `log(0)` при `discount=0.0`).
+  3. В `repack_graph` запрещён `max_vocab < 1` и добавлена валидация параметров декодера (`beam`, `max_active`, `lm_scale`, `word_cost`, `min_trailing_silence`).
+  4. Для `in-place` переупаковки (`out_dir == model_dir`) добавлен временный staging-каталог с атомарным переносом после `validate(full=True)`.
+  5. Расширенные автотесты Блока A запланированы и будут добавлены в `tests/test_pipeline.py` (Блок D).
