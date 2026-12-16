@@ -41,7 +41,7 @@ SLR28_URL = "https://www.openslr.org/resources/28/rirs_noises.zip"
 _FORBIDDEN_CHARS = re.compile(r"[0-9A-Za-z]")
 _TEXT_CANDIDATE_KEYS = ("transcription", "text", "sentence", "normalized_text", "utterance")
 
-# Источники HF и бюджеты часов по пресетам (train / dev).
+# Источники HF (Parquet-совместимые с datasets>=5) и бюджеты часов по пресетам.
 SOURCES = [
     {
         "name": "sova_rudevices",
@@ -61,19 +61,27 @@ SOURCES = [
     },
     {
         "name": "golos_crowd",
-        "hf_id": "SberDevices/Golos",
-        "hf_config": "crowd",
+        "hf_id": "bond005/sberdevices_golos_10h_crowd",
+        "hf_config": None,
         "train_splits": ("train",),
         "dev_splits": ("test", "validation"),
         "dev_bucket": "dev_golos",
     },
     {
         "name": "golos_farfield",
-        "hf_id": "SberDevices/Golos",
-        "hf_config": "farfield",
+        "hf_id": "bond005/sberdevices_golos_100h_farfield",
+        "hf_config": None,
         "train_splits": ("train",),
         "dev_splits": ("test", "validation"),
         "dev_bucket": "dev_golos",
+    },
+    {
+        "name": "taiga_speech",
+        "hf_id": "bond005/taiga_speech",
+        "hf_config": None,
+        "train_splits": ("train",),
+        "dev_splits": (),
+        "dev_bucket": "dev_taiga",
     },
 ]
 
@@ -84,24 +92,28 @@ PRESETS: dict[str, dict[str, tuple[float, float]]] = {
         "rulibrispeech": (0.05, 0.02),
         "golos_crowd": (0.04, 0.015),
         "golos_farfield": (0.03, 0.01),
+        "taiga_speech": (0.03, 0.0),
     },
     "60h": {
         "sova_rudevices": (22.0, 0.5),
         "rulibrispeech": (20.0, 0.5),
-        "golos_crowd": (10.0, 0.25),
-        "golos_farfield": (8.0, 0.25),
+        "golos_crowd": (8.0, 0.25),
+        "golos_farfield": (6.0, 0.25),
+        "taiga_speech": (4.0, 0.0),
     },
     "120h": {
         "sova_rudevices": (45.0, 0.6),
         "rulibrispeech": (40.0, 0.6),
-        "golos_crowd": (20.0, 0.35),
-        "golos_farfield": (15.0, 0.35),
+        "golos_crowd": (10.0, 0.35),
+        "golos_farfield": (10.0, 0.35),
+        "taiga_speech": (15.0, 0.0),
     },
     "250h": {
         "sova_rudevices": (90.0, 0.75),
         "rulibrispeech": (95.0, 0.75),
-        "golos_crowd": (40.0, 0.4),
-        "golos_farfield": (25.0, 0.35),
+        "golos_crowd": (10.0, 0.4),
+        "golos_farfield": (11.0, 0.35),
+        "taiga_speech": (55.0, 0.0),
     },
 }
 
@@ -556,7 +568,8 @@ class CorpusBuilder:
         added = 0
         print(
             f"[{src['name']}/{bucket_split}] Цель: {target_hours:.2f} ч "
-            f"(уже {self.seconds_by_bucket[key] / 3600.0:.2f} ч)"
+            f"(уже {self.seconds_by_bucket[key] / 3600.0:.2f} ч)",
+            flush=True,
         )
         for row in ds:
             if self.seconds_by_bucket[key] >= target_sec:
@@ -573,11 +586,13 @@ class CorpusBuilder:
                 if added % 500 == 0:
                     print(
                         f"  [{src['name']}/{bucket_split}] +{added} записей, "
-                        f"всего {self.seconds_by_bucket[key] / 3600.0:.2f}/{target_hours:.2f} ч"
+                        f"всего {self.seconds_by_bucket[key] / 3600.0:.2f}/{target_hours:.2f} ч",
+                        flush=True,
                     )
         print(
             f"[{src['name']}/{bucket_split}] Завершено: +{added} записей, "
-            f"итого {self.seconds_by_bucket[key] / 3600.0:.2f} ч"
+            f"итого {self.seconds_by_bucket[key] / 3600.0:.2f} ч",
+            flush=True,
         )
         return added
 

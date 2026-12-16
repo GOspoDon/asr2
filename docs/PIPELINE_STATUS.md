@@ -1,8 +1,8 @@
 # Статус пайплайна обучения и улучшения `ruasr2`
 
 > **Рабочая ветка:** `feat/tdnnf-training-pipeline`
-> **Текущий активный этап:** `Часть II, Этап 0 — завершён (следующий: Этап 1 или Этап 2 — по команде пользователя)`
-> **Режим:** Часть II — пошаговый запуск обучения (Этап 0 пройден)
+> **Текущий активный этап:** `Часть II, Этап 1 — завершён (следующий: Этап 2 — тексты, словарь 75k и ARPA LM)`
+> **Режим:** Часть II — пошаговый запуск обучения (Этапы 0 и 1 пройдены)
 
 ---
 
@@ -24,8 +24,8 @@
 
 | Этап | Описание | Статус | Коммит | Проверка / ревью | Метрики (WER / CER / RTF / loss) | Заметки |
 |---|---|---|---|---|---|---|
-| **Этап 0** | Установка `.venv-train` + прогон автотестов паритета с CUDA | `[x] done` | `stage(0): verify .venv-train ...` | `OK (38/39 passed, 1 skipped — fastapi)` | `MFCC CPU 5.3e-5 / CUDA 7.6e-5; TDNNF CPU 6.9e-5 / CUDA 8.4e-5; LF-MMI < 1e-5` | `PyTorch 2.11.0+cu128`, `NVIDIA GeForce RTX 5080 (16 ГБ VRAM)`, Python `3.13.17` |
-| **Этап 1** | Сборка аудиокорпуса (`250h` / `120h` / `60h`) в FLAC + `SLR28 RIRS_NOISES` | `[ ] pending` | — | — | — | — |
+| **Этап 0** | Установка `.venv-train` + прогон автотестов паритета с CUDA | `[x] done` | `3216904` | `OK (38/39 passed, 1 skipped — fastapi)` | `MFCC CPU 5.3e-5 / CUDA 7.6e-5; TDNNF CPU 6.9e-5 / CUDA 8.4e-5; LF-MMI < 1e-5` | `PyTorch 2.11.0+cu128`, `NVIDIA GeForce RTX 5080 (16 ГБ VRAM)`, Python `3.13.17` |
+| **Этап 1** | Сборка аудиокорпуса (`250h` / `120h` / `60h`) в FLAC + `SLR28 RIRS_NOISES` | `[x] done` | `stage(1): update HF Parquet ...` | `OK (zero dev/train leak, FLAC & SLR28 verified)` | `train: 160 151 utts (238.54 ч); dev_all: 1 860 utts (2.21 ч); всего 240.75 ч` | `asr2\data\corpus_250h` (~15.7 ГБ на диске); `60 000` RIR + `1 260` шумов; отсеяно `59 348` записей (`304` утечки) |
 | **Этап 2** | Сборка текстового корпуса, словаря `75k` с вариантами произношения и `lm.arpa` | `[ ] pending` | — | — | — | — |
 | **Этап 3** | Монофонное обучение (30 ч) + акустический Data Cleaning (`align_clean`, отсев 1,5% брака) | `[ ] pending` | — | — | — | — |
 | **Этап 4** | Построение дерева трифонов `tree.json` (`1400–1600` PDF) | `[ ] pending` | — | — | — | — |
@@ -103,3 +103,12 @@
   1. В `setup_train_env.cmd` уточнён выбор интерпретатора `(3, 13) <= version < (3, 15)` с поиском `py -3.13`, `%LOCALAPPDATA%\Programs\Python\Python313\python.exe` и `.venv\pyvenv.cfg`, чтобы исключить попадание системного Python `3.15.1` (без колёс PyTorch `cu128`).
   2. В `tests/test_pipeline.py` в `_synthetic_speech` добавлен детерминированный реалистичный микрофонный фон (`-46 dBFS`), устраняющий 9-порядковый динамический диапазон пустых FFT-бинов в `float32`, а в `TestTorchNumericalParity` добавлены явные проверки на CUDA GPU (`TorchPoveyMFCC` и `ChainLFMMICriterion`).
 * **Итог тестов:** `.venv-train` — `39 total (38 passed, 1 skipped)` за 18.2 с; боевой `.venv` — `39 total (35 passed, 4 skipped)`.
+
+### Часть II — Этап 1 (аудиокорпус `250h` FLAC + `SLR28 RIRS_NOISES`)
+* **Каталог:** `asr2\data\corpus_250h` (занято ~15,7 ГБ, свободно 193,6 ГБ на `C:\`; архив `rirs_noises.zip` удалён). Время сборки: `1 ч 26 мин 30 с`.
+* **Изменение источников (ADR-008):** `SberDevices/Golos` не имеет Parquet-файлов под `datasets 5.2.0` (`EmptyDatasetError`), а `govnejri/golos_mfa_punctuation` отклонён из-за порчи `й → и`; использованы проверенные Parquet-корпуса `bond005/*` (`sova_rudevices`, `rulibrispeech`, `sberdevices_golos_10h_crowd`, `sberdevices_golos_100h_farfield`, `taiga_speech`).
+* **Состав корпуса:**
+  * `train`: `160 151` записей (`238,54 ч`): `rulibrispeech` `92,79 ч` (`54 472`), `sova_rudevices` `79,57 ч` (`78 168`), `taiga_speech` `55,00 ч` (`18 154`), `golos_crowd` `8,44 ч` (`7 502`), `golos_farfield` `2,73 ч` (`1 855`).
+  * `dev_all`: `1 860` записей (`2,21 ч`): `dev_sova` `0,75 ч` (`763`), `dev_ruls` `0,75 ч` (`349`), `dev_golos` `0,71 ч` (`748`).
+  * `SLR28`: `60 000` RIR (`rir_list.txt`) и `1 260` шумов (`noise_list.txt`).
+* **Фильтры и проверка:** отсеяно `59 348` записей (`invalid_text=38 068`, `low_rms=9 342`, `duration=7 974`, `speech_rate=2 076`, `duplicate_audio=1 574`, `dev_leak_blocked=304`, `clipping=10`). Независимой проверкой подтверждено 0 пересечений `dev`/`train` по тексту и `SHA-256` и корректное чтение FLAC через `ruasr2.evaluate.audio`.
