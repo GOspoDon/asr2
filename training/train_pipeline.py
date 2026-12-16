@@ -321,10 +321,24 @@ def _select_subset_by_hours(
 
 
 def _load_kaldi_items(data_dir: Path) -> tuple[list[tuple[str, str, Path]], list[list[str]]]:
-    items = corpus(data_dir)
-    sentences = [normalize_text(ref) for _, ref, _ in items]
-    if not all(sentences):
-        raise ValueError(f"empty transcript detected in {data_dir}")
+    raw_items = corpus(data_dir)
+    items: list[tuple[str, str, Path]] = []
+    sentences: list[list[str]] = []
+    skipped = 0
+    for entry in raw_items:
+        words = normalize_text(entry[1])
+        if not words or not all(g2p_variants(w, max_variants=1) for w in words):
+            skipped += 1
+            continue
+        items.append(entry)
+        sentences.append(words)
+    if skipped:
+        print(
+            f"[data] Пропущено {skipped} записей с пустыми/непроизносимыми токенами в {data_dir}",
+            flush=True,
+        )
+    if not items:
+        raise ValueError(f"no valid pronounceable transcripts in {data_dir}")
     return items, sentences
 
 

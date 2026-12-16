@@ -25,7 +25,7 @@ import soundfile as sf
 from scipy.signal import resample_poly
 
 from ruasr2.evaluate import corpus as read_kaldi_corpus
-from ruasr2.g2p import is_russian_word, normalize_text
+from ruasr2.g2p import g2p_word, is_russian_word, normalize_text
 
 TARGET_SR = 16000
 MIN_DURATION_SEC = 0.6
@@ -142,7 +142,7 @@ def clean_russian_text(raw_text: str) -> str | None:
     tokens = normalize_text(raw_text)
     if not tokens:
         return None
-    if not all(is_russian_word(tok) for tok in tokens):
+    if not all(is_russian_word(tok) and bool(g2p_word(tok)) for tok in tokens):
         return None
     return " ".join(tokens)
 

@@ -1,8 +1,8 @@
 # Статус пайплайна обучения и улучшения `ruasr2`
 
 > **Рабочая ветка:** `feat/tdnnf-training-pipeline`
-> **Текущий активный этап:** `Часть II, Этап 2 — завершён (следующий: Этап 3 — монофонное обучение и Data Cleaning)`
-> **Режим:** Часть II — пошаговый запуск обучения (Этапы 0, 1, 2 пройдены)
+> **Текущий активный этап:** `Часть II, Этап 3 завершён — ожидание запуска Этапа 4 (tree)`
+> **Режим:** Часть II — пошаговый запуск обучения (`runs\tdnnf_large_250h`)
 
 ---
 
@@ -26,8 +26,8 @@
 |---|---|---|---|---|---|---|
 | **Этап 0** | Установка `.venv-train` + прогон автотестов паритета с CUDA | `[x] done` | `3216904` | `OK (38/39 passed, 1 skipped — fastapi)` | `MFCC CPU 5.3e-5 / CUDA 7.6e-5; TDNNF CPU 6.9e-5 / CUDA 8.4e-5; LF-MMI < 1e-5` | `PyTorch 2.11.0+cu128`, `NVIDIA GeForce RTX 5080 (16 ГБ VRAM)`, Python `3.13.17` |
 | **Этап 1** | Сборка аудиокорпуса (`250h` / `120h` / `60h`) в FLAC + `SLR28 RIRS_NOISES` | `[x] done` | `5538322` | `OK (zero dev/train leak, FLAC & SLR28 verified)` | `train: 160 151 utts (238.54 ч); dev_all: 1 860 utts (2.21 ч); всего 240.75 ч` | `asr2\data\corpus_250h` (~15.7 ГБ на диске); `60 000` RIR + `1 260` шумов; отсеяно `59 348` записей (`304` утечки) |
-| **Этап 2** | Сборка текстового корпуса, словаря `75k` с вариантами произношения и `lm.arpa` | `[x] done` | `stage(2): fix UD Taiga ...` | `OK (42/42 phones, ARPA valid, 0 empty prons)` | `vocab=73 795 (114 174 vars), 783 455 bigrams; OOV dev_sova=4.65%, dev_all=8.88% (vs 37.74% e20)` | `asr2\data\lm_ru_75k` (`1 686 504` предложений: `train ×5` + `Tatoeba` + `UD Taiga`) |
-| **Этап 3** | Монофонное обучение (30 ч) + акустический Data Cleaning (`align_clean`, отсев 1,5% брака) | `[ ] pending` | — | — | — | — |
+| **Этап 2** | Сборка текстового корпуса, словаря `75k` с вариантами произношения и `lm.arpa` | `[x] done` | `992d8a8` | `OK (42/42 phones, ARPA valid, 0 empty prons)` | `vocab=73 795 (114 174 vars), 783 455 bigrams; OOV dev_sova=4.65%, dev_all=8.88% (vs 37.74% e20)` | `asr2\data\lm_ru_75k` (`1 686 504` предложений: `train ×5` + `Tatoeba` + `UD Taiga`) |
+| **Этап 3** | Монофонное обучение (30 ч) + акустический Data Cleaning (`align_clean`, отсев 1,5% брака) | `[x] done` | `(pending)` | `OK (0 errors, finite stats, 38/39 .venv-train, 35/39 .venv)` | `mono CE: 5.16 → ep1 3.33 → ep4 1.725; kept 157 748 / 160 150 (~235.69 ч); 12 811 triphone contexts` | `34 мин 17 с` на RTX 5080; `ll_threshold=-3.10802`, отсев `2 402` (1,5%) |
 | **Этап 4** | Построение дерева трифонов `tree.json` (`1400–1600` PDF) | `[ ] pending` | — | — | — | — |
 | **Этап 5а** | Контекстная TDNN-F — прогрев CE (2 эпохи) | `[ ] pending` | — | — | — | — |
 | **Этап 5б** | Калибровка `BatchNorm` по чистой речи (`calib_bn`) | `[ ] pending` | — | — | — | — |
@@ -119,3 +119,13 @@
   1. В `training/build_lm_lexicon.py` обновлены URL шардов `UD_Russian-Taiga` (`ru_taiga-ud-train-{a..e}.conllu`, `dev`, `test`).
   2. При независимой проверке словаря выявлены 2 одиночных токена `ъ`/`ь` с пустым списком фонем — исправлено в `ruasr2/g2p.py` (`g2p_variants` возвращает `[]` при пустом `canonical`), `build_lm_lexicon.py` и добавлен тест в `tests/test_pipeline.py`, после чего словарь и LM пересобраны чисто.
 * **Метрики и проверка:** `73 795` слов (`114 174` вариантов произношения), `1 686 504` предложений, `783 455` биграмм (`min_bigram_count=2`), 42/42 речевые фонемы. OOV на `dev_*` (vs `models/e20`): `dev_sova` **4,65%** (vs 34,70%), `dev_ruls` **13,33%** (vs 54,28%), `dev_golos` **9,70%** (vs 19,87%), общий `dev_all` **8,88%** (vs 37,74%).
+
+### Часть II — Этап 3 (монофонное обучение `mono` + акустический Data Cleaning `align_clean`)
+* **Каталог артефактов:** `asr2\runs\tdnnf_large_250h` (`phones.json`, `mono/mono_final.pt`, `mono/metrics.jsonl`, `clean_train/{wav.scp,text}`, `clean_report.json`, `triphone_stats.npz`). Время выполнения на RTX 5080: `34 мин 17 с`.
+* **Найдено и исправлено в ходе этапа:**
+  1. На первом запуске выявлена 1 запись в `train/text` с одиночным непроизносимым токеном `ь` (`ValueError: missing pronunciation for word: ь`). В `training/train_pipeline.py` (`_load_kaldi_items`) добавлен пропуск транскриптов с непроизносимыми токенами (`not g2p_variants(w, max_variants=1)`), а в `training/build_audio_corpus.py` (`clean_russian_text`) добавлена проверка `bool(g2p_word(tok))` для будущих сборок корпуса.
+* **Метрики и независимая проверка:**
+  * `mono`: 4 эпохи (`2 544` шага), `20 333` записей (~30 ч), `43` фонемы, `170 539` параметров; CE loss без NaN снизился с `5.1618` (шаг 1) / `3.3331` (среднее ep1) до `1.7250` (среднее ep4, min `1.3275`).
+  * `align_clean`: выровнено `160 150 / 160 150` (`alignment_failed = 0`), отсеяно нижние `1,5%` (`2 402` записи, порог `ll_threshold = -3.10802`), сохранено `157 748` чистых записей (`wav.scp` и `text` совпадают построчно).
+  * `triphone_stats.npz`: `12 811` трифонных контекстов, `28 283 057` кадров с шагом 30 мс (`~235,69 ч` чистой речи), все статистики конечны (`all_finite = True`).
+  * Регрессионные тесты после правок: `.venv` — `39 total (35 passed, 4 skipped)`; `.venv-train` — `39 total (38 passed, 1 skipped)`.
