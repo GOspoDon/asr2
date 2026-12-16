@@ -116,10 +116,31 @@
 * **Ограничения и инварианты:** Валидирует `1 <= lengths <= T_max`, синхронизирует `dtype` с буферами `self.initial.dtype`, поддерживает 2D и 3D входы, корректно освобождает `ThreadPoolExecutor` (`close()` / context manager).
 
 ### Блок B3 — Оркестратор, упаковщик, тюнер и конфиги
-* `training/train_pipeline.py` — *ожидает реализации*.
-* `training/compile_bundle.py` — *ожидает реализации*.
-* `training/tune_decoder.py` — *ожидает реализации*.
-* `training/configs/train_250h.json`, `training/configs/train_60h.json` — *ожидает реализации*.
+
+#### `training/train_pipeline.py` (Этапы 3, 4, 5а, 5б, 5в)
+* **Назначение:** Единый возобновляемый GPU-оркестратор обучения: `mono` → `align_clean` → `tree` → `context_ce` → `calib_bn` → `context_lfmmi`.
+* **Входы и выходы:** JSON-конфиг (`--config`), `--stage`, `--resume` → `phones.json`, `mono/mono_final.pt`, `clean_train/{wav.scp,text}`, `clean_report.json`, `triphone_stats.npz`, `tree.json`, `context_ce/context_ce_final.pt`, `context_bn_calib.pt`, `context_final.pt` и логи `metrics.jsonl`.
+* **Ключевые функции и структуры:** `RUSSIAN_PHONE_GROUPS` (13 фонетических классов в рамках 43 фонем), `stage_mono`, `stage_align_clean`, `stage_tree`, `stage_context_ce`, `stage_calib_bn`, `stage_context_lfmmi`, `save_checkpoint_atomic`, `_subtract_alignment_stats`.
+* **Принцип работы:**
+  * `mono` и `context_ce`: обучение CE + `0.1 * xent` с `AdamW`, cosine LR, `anchored_labels`/`viterbi`, атомарными чекпоинтами `checkpoint.pt` (веса, оптимизатор, `global_step`, `rng_state` на CPU, `signature` включая `seed`). По завершении `checkpoint.pt` удаляется, а повторный `--resume` пропускает готовые стадии без сканирования корпуса.
+  * `align_clean`: потоковое forced alignment на `O(1)` дополнительной RAM (накапливает `triphone_stats` сразу, хранит только метаданные `(avg_ll, idx, uid, ref, wav_path)`, затем для худших `1,5%` записей вычитает их вклад через `_subtract_alignment_stats` и атомарно записывает `clean_train/` и `triphone_stats.npz`).
+  * `tree`: вызывает `ruasr2.context.fit_tree` с `RUSSIAN_PHONE_GROUPS` (`max_pdfs=1500, min_frames=800` для `250h`).
+  * `calib_bn`: вычисляет чистые `MFCC` на GPU (сохраняя батчи в CPU RAM) и выполняет послойную калибровку всех BN через `model.calibrate_bn`.
+  * `context_lfmmi`: замораживает BN (`set_freeze_bn(True)`), строит `context_loop` + `phone_lm` и обучает 6 эпох с `ChainLFMMICriterion`.
+* **Ограничения и инварианты:** Чекпоинты загружаются через `map_location="cpu"`, RNG-тензоры приводятся к CPU `uint8`; при `not resume` старые чекпоинты и метрики стадии очищаются.
+
+#### `training/compile_bundle.py` (Этап 6)
+* **Назначение:** Атомарная сборка боевого комплекта `ruasr2` версии 1 из `.pt`-чекпоинта, `tree.json` и LM-каталога Этапа 2.
+* **Входы и выходы:** `--checkpoint`, `--tree`, `--lm-dir` (`lm_corpus.txt`, `lexicon_variants.txt`), `--out` → валидированная директория модели (`model.json`, `weights.npz`, `arcs.npy`, `offsets.npy`, `final.npy`, `transition.npz`, `words.txt`, `lexicon.txt`, `lm.arpa`, `tree.json`, `manifest.json`).
+* **Принцип работы:** Валидирует параметры декодера и соответствие `tree.json` числу PDF, собирает пакет в staging-каталоге рядом с `--out` (`export_to_ruasr2` без `output_xent` + `compile_word_graph` + `seal` + `validate(full=True)`), затем выполняет атомарный swap каталога через backup (`_atomic_swap_dir`), исключая мусорные файлы от предыдущих версий.
+
+#### `training/tune_decoder.py` (Этап 7)
+* **Назначение:** Запись локального микрофонного набора `dev_my_mic` (`record-dev-mic`) и подбор гиперпараметров декодера (`tune`) на `dev_*` каталогах.
+* **Входы и выходы:** `--model`, `--dev-dirs`, сетки `--lm-scales`, `--word-costs`, `--beams`, `--silences`, опционально `--lm-dir` / `--lm-text` → JSON-отчёт и обновлённая модель (`model.json` / переупакованный WFST + пересчитанный `manifest.json`).
+* **Принцип работы:** Один раз предвычисляет `model.acoustic_scores(pcm)` для всех `dev_*`, затем быстро декодирует по сетке (`_decode_precomputed`). При заданном `--lm-dir` / `--lm-text` переупаковывает граф через `repack_graph` (со сбросом `acoustic-scale="1"`), иначе подбирает эквивалентный `acoustic-scale = 1 / lm_scale`. Для совместимости с Windows явно закрывает `mmap` (`_release_model`) перед удалением временных директорий и перезаписью целевой модели.
+
+#### `training/configs/train_250h.json` и `training/configs/train_60h.json`
+* **Назначение:** Готовые воспроизводимые конфигурации для полного (`250h`, `max_pdfs=1500`, `min_frames=800`, `mono=30h`) и ускоренного (`60h`, `max_pdfs=1200`, `min_frames=400`, `mono=15h`) циклов обучения на GPU 16 ГБ VRAM (`context_lfmmi.batch_size=16`).
 
 ### Блок C — Улучшения системы живой диктовки (`asr2/web/`)
 * `web/static/index.html`, `web/static/app.js`, `web/static/styles.css` — *ожидает реализации*.

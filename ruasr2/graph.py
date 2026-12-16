@@ -324,6 +324,7 @@ def repack_graph(
         raise ValueError("invalid decoder parameters")
     cfg["beam"] = str(dec["beam"])
     cfg["max-active"] = str(dec["max_active"])
+    cfg["acoustic-scale"] = "1"
     cfg["endpoint.rule3.min-trailing-silence"] = str(dec["min_trailing_silence"])
     meta["config"] = cfg
 

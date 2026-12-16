@@ -1,7 +1,7 @@
 # Статус пайплайна обучения и улучшения `ruasr2`
 
 > **Рабочая ветка:** `feat/tdnnf-training-pipeline`
-> **Текущий активный этап:** `Блок B2 — завершён (следующий: Блок B3)`
+> **Текущий активный этап:** `Блок B3 — завершён (следующий: Блок C)`
 > **Режим:** Часть I (реализация кода и тестов без установки CUDA-окружения, скачивания корпусов и запуска реального обучения)
 
 ---
@@ -15,8 +15,8 @@
 | **Блок 0** | Ветка `feat/tdnnf-training-pipeline` и стартовая документация (`PIPELINE_STATUS.md`, `PIPELINE_ARCHITECTURE.md`) | `[x] done` | `f242465` | `27 total (26 passed, 1 skipped)` | `OK (3 замечания исправлены)` | Ветка создана от `main` (`50e0d6e`) |
 | **Блок A** | Расширение `g2p_variants` и `bigram(min_bigram_count)` + `repack_graph` в `ruasr2/` | `[x] done` | `ba77283` | `27 total (26 passed, 1 skipped) + smoke` | `OK (5 замечаний исправлены)` | Проверена переупаковка `models/e20` во временной папке; полные unit-тесты в Блоке D |
 | **Блок B1** | Окружение обучения (`setup_train_env.cmd`, `requirements-train.txt`, `.gitignore`) и сборщики корпусов (`build_audio_corpus.py`, `build_lm_lexicon.py`) | `[x] done` | `73d6b8b` | `27 total (26 passed, 1 skipped) + smoke` | `OK (8 замечаний исправлены)` | Проверена оффлайн-сборка FLAC/Kaldi/`--resume`/LM на синтетике без запуска `setup_train_env.cmd` |
-| **Блок B2** | GPU-архитектура (`torch_tdnnf.py`: `TorchPoveyMFCC`, `AudioAugmenter`, `ChainTdnnfNet`, `export_to_ruasr2`) и `torch_lfmmi.py` | `[x] done` | `stage(B2): add PyTorch TDNN-F ...` | `27 total (26 passed, 1 skipped) + CPU smoke` | `OK (11 замечаний исправлены)` | PyTorch-тесты паритета подготовлены к Блоку D и запуску в `.venv-train` |
-| **Блок B3** | Оркестратор (`train_pipeline.py`), упаковщик (`compile_bundle.py`), тюнер (`tune_decoder.py`) и конфиги (`train_250h.json`, `train_60h.json`) | `[ ] pending` | — | — | — | — |
+| **Блок B2** | GPU-архитектура (`torch_tdnnf.py`: `TorchPoveyMFCC`, `AudioAugmenter`, `ChainTdnnfNet`, `export_to_ruasr2`) и `torch_lfmmi.py` | `[x] done` | `ad910b6` | `27 total (26 passed, 1 skipped) + CPU smoke` | `OK (11 замечаний исправлены)` | PyTorch-тесты паритета подготовлены к Блоку D и запуску в `.venv-train` |
+| **Блок B3** | Оркестратор (`train_pipeline.py`), упаковщик (`compile_bundle.py`), тюнер (`tune_decoder.py`) и конфиги (`train_250h.json`, `train_60h.json`) | `[x] done` | `stage(B3): add resumable training ...` | `27 total (26 passed, 1 skipped) + smoke` | `OK (5 блокеров + 3 major + 10 minor исправлены)` | Проверена переупаковка и тюнинг на Windows без `mmap` блокировок |
 | **Блок C** | Переключатель «Сырой микрофон» в `web/static/` и мягкий `idle pre-roll VAD` (`ASR_IDLE_VAD`) в `web/adapters.py` | `[ ] pending` | — | — | — | — |
 | **Блок D** | Автотесты паритета и регрессии (`tests/test_pipeline.py`) и полный прогон `unittest` | `[ ] pending` | — | — | — | — |
 
@@ -73,3 +73,13 @@
   4. Добавлена защита `TorchPoveyMFCC` и `FixedBatchNorm` от переполнения `fp16` под AMP (`autocast(enabled=False)` и `float32`-редукции).
   5. В `torch_lfmmi.py`: заменено `clamp_min(1e-300)` на `torch.finfo(x.dtype).tiny`, `dtype` берётся из `self.initial.dtype`, добавлена валидация `1 <= lengths <= T_max`, поддержка 2D-входов, `ctx.mark_non_differentiable(post_num)`, корректный `w_max` для dense-графа, контекстный менеджер закрытия `ThreadPoolExecutor` и per-utterance `l2_mode="sum"` (ADR-006).
   6. Зафиксировано реальное рецептивное поле `large` (`left=23, right=14`) в ADR-007.
+
+### Блок B3
+* **Проверено:** `training/train_pipeline.py`, `training/compile_bundle.py`, `training/tune_decoder.py`, `training/configs/train_250h.json`, `training/configs/train_60h.json` — CLI-совместимость, фонетические группы (все 42 речевые фонемы), атомарность чекпоинтов и `--resume`, память на 250h, CUDA-совместимость и Windows `mmap`.
+* **Найдено и исправлено (5 блокеров, 3 major, 10 minor):**
+  1. Устранён device mismatch в `stage_calib_bn` (MFCC считаются на `device`, батчи хранятся на CPU).
+  2. Исправлено восстановление `rng_state` при `--resume` на CUDA (`map_location="cpu"` + явное приведение к CPU `uint8`).
+  3. Переписан `stage_align_clean` в `O(1)` RAM (потоковый сбор `triphone_stats` + вычитание вклада 1,5% отсеянных записей, вместо 15+ ГБ RAM).
+  4. В `tune_decoder.py` добавлено явное освобождение `mmap` (`_release_model`) перед `repack_graph` и очисткой `TemporaryDirectory` (исключён `PermissionError` на Windows), плюс сброс `acoustic-scale="1"` в `repack_graph`, поддержка `--lm-dir`, защита от коллизии имён `dev_dirs` и коротких записей `< 400`.
+  5. Исправлен жизненный цикл `--resume`: удаление `checkpoint.pt` после `*_final.pt`, быстрый пропуск готовых стадий, сохранение чекпоинта на пропущенных батчах, включение `seed` в `signature`.
+  6. В `compile_bundle.py` реализован атомарный swap каталога (`_atomic_swap_dir`) и валидация параметров декодера; в конфигах `context_lfmmi.batch_size` снижен до `16` для запаса по 16 ГБ VRAM.
