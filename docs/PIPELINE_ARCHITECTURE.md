@@ -157,4 +157,12 @@
 * **Ограничения и инварианты:** По умолчанию `ASR_IDLE_VAD` выключен (полная обратная совместимость с `tests/test_web.py`); никакого шумоподавления или модификации PCM16 не выполняется; без PyTorch/Kaldi/Vosk.
 
 ### Блок D — Автотесты верификации (`asr2/tests/`)
-* `tests/test_pipeline.py` — *ожидает реализации*.
+
+#### `tests/test_pipeline.py`
+* **Назначение:** Автоматическая оффлайн-верификация всех компонентов Части I (без интернета и тяжёлого обучения, на синтетических 1–2-секундных WAV).
+* **Ключевые тестовые классы:**
+  * `TestG2PVariants`: сохранность `g2p_word`, строгие 43 фонемы, ударение (`stress_vowel_idx`), «ё» (включая `трёхколёсный`), аканье, иканье, твёрдые согласные, неизвестное ударение, граничные случаи.
+  * `TestBigramAndRepackGraph`: точная нормировка `sum P(b|a) == 1.0` при `min_bigram_count=2`, заголовок `ngram 2=`, валидация `discount=0.0`, `repack_graph` + загрузка в `ruasr2.Model` / `Stream`, и `tune_decoder` с переупаковкой на Windows.
+  * `TestCorpusLMAndTreeOffline`: 5 оффлайн-фильтров качества `build_audio_corpus`, FLAC + `manifest.jsonl` + `--resume` + двусторонняя защита от утечки `dev <-> train`, `build_lm_lexicon --no-download` со словарём ударений, `AudioAugmenter` + `apply_spec_augment(lengths=...)`, `_subtract_alignment_stats`, `stage_tree`, паритет `_fb_nogil`.
+  * `TestTorchNumericalParity` (`@unittest.skipIf(torch is None, ...)`): численный паритет `TorchPoveyMFCC` vs `ruasr2.runtime.MFCC` (`< 1e-4`), экспорт `ChainTdnnfNet` (`mono` и `large_mini` с `prefinal`, без `output_xent`) → `compile_bundle` → `Model.acoustic_scores()` (`< 1e-4`) + потоковый `Stream`, и паритет значения и градиентов `torch_lfmmi` / `ChainLFMMICriterion` vs `ruasr2.objective.lf_mmi` (`< 1e-5`).
+* **Ограничения и инварианты:** PyTorch-тесты автоматически активируются при запуске в `.venv-train` (Этап 0) и чисто пропускаются в боевом CPU `.venv`.

@@ -1,8 +1,8 @@
 # Статус пайплайна обучения и улучшения `ruasr2`
 
 > **Рабочая ветка:** `feat/tdnnf-training-pipeline`
-> **Текущий активный этап:** `Блок C — завершён (следующий: Блок D)`
-> **Режим:** Часть I (реализация кода и тестов без установки CUDA-окружения, скачивания корпусов и запуска реального обучения)
+> **Текущий активный этап:** `Часть I полностью завершена (следующий: Часть II, Этап 0 — запускается пользователем)`
+> **Режим:** Часть I завершена; установка `.venv-train`, скачивание корпусов и обучение не запускались
 
 ---
 
@@ -17,8 +17,8 @@
 | **Блок B1** | Окружение обучения (`setup_train_env.cmd`, `requirements-train.txt`, `.gitignore`) и сборщики корпусов (`build_audio_corpus.py`, `build_lm_lexicon.py`) | `[x] done` | `73d6b8b` | `27 total (26 passed, 1 skipped) + smoke` | `OK (8 замечаний исправлены)` | Проверена оффлайн-сборка FLAC/Kaldi/`--resume`/LM на синтетике без запуска `setup_train_env.cmd` |
 | **Блок B2** | GPU-архитектура (`torch_tdnnf.py`: `TorchPoveyMFCC`, `AudioAugmenter`, `ChainTdnnfNet`, `export_to_ruasr2`) и `torch_lfmmi.py` | `[x] done` | `ad910b6` | `27 total (26 passed, 1 skipped) + CPU smoke` | `OK (11 замечаний исправлены)` | PyTorch-тесты паритета подготовлены к Блоку D и запуску в `.venv-train` |
 | **Блок B3** | Оркестратор (`train_pipeline.py`), упаковщик (`compile_bundle.py`), тюнер (`tune_decoder.py`) и конфиги (`train_250h.json`, `train_60h.json`) | `[x] done` | `0b08237` | `27 total (26 passed, 1 skipped) + smoke` | `OK (5 блокеров + 3 major + 10 minor исправлены)` | Проверена переупаковка и тюнинг на Windows без `mmap` блокировок |
-| **Блок C** | Переключатель «Сырой микрофон» в `web/static/` и мягкий `idle pre-roll VAD` (`ASR_IDLE_VAD`) в `web/adapters.py` | `[x] done` | `stage(C): add raw microphone ...` | `29 total (28 passed, 1 skipped)` | `OK (3 замечания исправлены)` | Добавлены unit-тесты `TestIdlePreRollVad` в `tests/test_web.py` |
-| **Блок D** | Автотесты паритета и регрессии (`tests/test_pipeline.py`) и полный прогон `unittest` | `[ ] pending` | — | — | — | — |
+| **Блок C** | Переключатель «Сырой микрофон» в `web/static/` и мягкий `idle pre-roll VAD` (`ASR_IDLE_VAD`) в `web/adapters.py` | `[x] done` | `d214134` | `29 total (28 passed, 1 skipped)` | `OK (3 замечания исправлены)` | Добавлены unit-тесты `TestIdlePreRollVad` в `tests/test_web.py` |
+| **Блок D** | Автотесты паритета и регрессии (`tests/test_pipeline.py`) и полный прогон `unittest` | `[x] done` | `stage(D): add synthetic parity ...` | `39 total (35 passed, 4 skipped)` | `OK (2 замечания исправлены)` | 3 PyTorch-теста и 1 FastAPI-тест корректно скипаются в CPU `.venv`; все инварианты Раздела 1 подтверждены |
 
 ### Часть II — Пошаговый запуск обучения (выполняется пользователем отдельно)
 
@@ -90,3 +90,9 @@
   1. Исправлено возможное зависание `_IdlePreRollVad` при коротком хлопке (`stream_frames > 0`) и при громком постоянном фоне `>= -25 dBFS`: гейт закрывается по hangover-таймауту с вызовом `Stream.reset()`, а оценка фона медленно адаптируется при `not partial`.
   2. Уточнено закрытие гейта по `finals and not partial and stream_frames == 0` и блокировка `#rawMicToggle` на время `pendingStart` в `app.js`.
   3. Добавлены unit-тесты `TestIdlePreRollVad` в `tests/test_web.py`.
+
+### Блок D (и финальный аудит Части I)
+* **Проверено:** `tests/test_pipeline.py` (покрытие всех 6 пунктов Блока D, включая корректность пропущенных PyTorch-тестов `TestTorchNumericalParity`) и все инварианты Раздела 1 по всему репозиторию (отсутствие PyTorch/Kaldi/Vosk/datasets/training в `ruasr2/` и `web/`, отсутствие `.venv-train`, неприкосновенность `models/russian` и `models/e20`, чистота `main`).
+* **Найдено и исправлено (2 замечания):**
+  1. В `test_chain_tdnnf_export_parity_and_stream` добавлен потоковый прогон `Stream(model, endpoint=True)` чанками + `partial()` + `flush()`.
+  2. В `test_augmenter_specaugment_and_tree_stats` вход для `apply_spec_augment` заменён с константы `1.0` на случайный нормальный сигнал с проверкой реального маскирования валидной части без заполнения нулями паддинга.
