@@ -57,15 +57,24 @@ except ImportError:
     torch = None  # type: ignore[assignment]
 
 
-def _synthetic_speech(duration_sec: float = 1.4, freq_hz: float = 260.0, amp: float = 0.25) -> np.ndarray:
-    """Генерирует синтетический гармонический сигнал 16 кГц PCM16 (имитация гласной речи)."""
+def _synthetic_speech(
+    duration_sec: float = 1.4,
+    freq_hz: float = 260.0,
+    amp: float = 0.25,
+    noise_std: float = 0.005,
+    seed: int = 42,
+) -> np.ndarray:
+    """Генерирует синтетический речеподобный сигнал 16 кГц PCM16 с реалистичным фоном (-46 dBFS)."""
     n = int(round(duration_sec * 16000))
     t = np.arange(n, dtype=np.float32) / 16000.0
+    rng = np.random.default_rng(seed + int(round(freq_hz)))
     sig = amp * (
         0.6 * np.sin(2.0 * np.pi * freq_hz * t)
         + 0.3 * np.sin(2.0 * np.pi * (2.3 * freq_hz) * t)
         + 0.1 * np.sin(2.0 * np.pi * (4.1 * freq_hz) * t)
     )
+    if noise_std > 0.0:
+        sig = sig + rng.normal(0.0, noise_std, size=n).astype(np.float32)
     return to_pcm16_mono_16k(sig, 16000)
 
 
@@ -357,11 +366,15 @@ class TestTorchNumericalParity(unittest.TestCase):
         max_abs = float(np.max(np.abs(actual - ref)))
         self.assertLess(max_abs, 1e-4, f"MFCC max_abs={max_abs}")
 
-        # Проверка батчевого входа (B=2)
+        # Проверка батчевого входа (B=2) и CUDA (если доступна)
         batch = torch.stack([torch.from_numpy(pcm), torch.from_numpy(pcm)], dim=0)
         actual_b = torch_mfcc(batch).detach().cpu().numpy()
         self.assertLess(float(np.max(np.abs(actual_b[0] - ref))), 1e-4)
         self.assertLess(float(np.max(np.abs(actual_b[1] - ref))), 1e-4)
+        if torch.cuda.is_available():
+            gpu_mfcc = TorchPoveyMFCC().cuda()
+            actual_gpu = gpu_mfcc(torch.from_numpy(pcm).cuda()).detach().cpu().numpy()
+            self.assertLess(float(np.max(np.abs(actual_gpu - ref))), 1e-4)
 
     def test_chain_tdnnf_export_parity_and_stream(self) -> None:
         from training.compile_bundle import compile_bundle
@@ -486,11 +499,12 @@ class TestTorchNumericalParity(unittest.TestCase):
         # За пределами lengths градиент строго нулевой
         np.testing.assert_array_equal(grad_t[1, 8:], 0.0)
 
-        # Проверка полного ChainLFMMICriterion с xent-головой и L2
-        scores_f = torch.tensor(padded, dtype=torch.float32, requires_grad=True)
-        xent_f = torch.tensor(padded * 0.5, dtype=torch.float32, requires_grad=True)
-        with ChainLFMMICriterion(den, xent_weight=0.1, l2_regularize=5e-5, num_workers=2) as crit:
-            total, metrics = crit(scores_f, lengths_t, [num1, num2], xent_scores=xent_f)
+        # Проверка полного ChainLFMMICriterion с xent-головой и L2 (в т.ч. на CUDA, если доступна)
+        dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        scores_f = torch.tensor(padded, dtype=torch.float32, device=dev, requires_grad=True)
+        xent_f = torch.tensor(padded * 0.5, dtype=torch.float32, device=dev, requires_grad=True)
+        with ChainLFMMICriterion(den, xent_weight=0.1, l2_regularize=5e-5, num_workers=2).to(dev) as crit:
+            total, metrics = crit(scores_f, lengths_t.to(dev), [num1, num2], xent_scores=xent_f)
             total.backward()
         self.assertTrue(np.isfinite(metrics["total"]))
         self.assertIn("xent", metrics)

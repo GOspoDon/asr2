@@ -1,8 +1,8 @@
 # Статус пайплайна обучения и улучшения `ruasr2`
 
 > **Рабочая ветка:** `feat/tdnnf-training-pipeline`
-> **Текущий активный этап:** `Часть I полностью завершена (следующий: Часть II, Этап 0 — запускается пользователем)`
-> **Режим:** Часть I завершена; установка `.venv-train`, скачивание корпусов и обучение не запускались
+> **Текущий активный этап:** `Часть II, Этап 0 — завершён (следующий: Этап 1 или Этап 2 — по команде пользователя)`
+> **Режим:** Часть II — пошаговый запуск обучения (Этап 0 пройден)
 
 ---
 
@@ -18,13 +18,13 @@
 | **Блок B2** | GPU-архитектура (`torch_tdnnf.py`: `TorchPoveyMFCC`, `AudioAugmenter`, `ChainTdnnfNet`, `export_to_ruasr2`) и `torch_lfmmi.py` | `[x] done` | `ad910b6` | `27 total (26 passed, 1 skipped) + CPU smoke` | `OK (11 замечаний исправлены)` | PyTorch-тесты паритета подготовлены к Блоку D и запуску в `.venv-train` |
 | **Блок B3** | Оркестратор (`train_pipeline.py`), упаковщик (`compile_bundle.py`), тюнер (`tune_decoder.py`) и конфиги (`train_250h.json`, `train_60h.json`) | `[x] done` | `0b08237` | `27 total (26 passed, 1 skipped) + smoke` | `OK (5 блокеров + 3 major + 10 minor исправлены)` | Проверена переупаковка и тюнинг на Windows без `mmap` блокировок |
 | **Блок C** | Переключатель «Сырой микрофон» в `web/static/` и мягкий `idle pre-roll VAD` (`ASR_IDLE_VAD`) в `web/adapters.py` | `[x] done` | `d214134` | `29 total (28 passed, 1 skipped)` | `OK (3 замечания исправлены)` | Добавлены unit-тесты `TestIdlePreRollVad` в `tests/test_web.py` |
-| **Блок D** | Автотесты паритета и регрессии (`tests/test_pipeline.py`) и полный прогон `unittest` | `[x] done` | `stage(D): add synthetic parity ...` | `39 total (35 passed, 4 skipped)` | `OK (2 замечания исправлены)` | 3 PyTorch-теста и 1 FastAPI-тест корректно скипаются в CPU `.venv`; все инварианты Раздела 1 подтверждены |
+| **Блок D** | Автотесты паритета и регрессии (`tests/test_pipeline.py`) и полный прогон `unittest` | `[x] done` | `dcff4b0` | `39 total (35 passed, 4 skipped)` | `OK (2 замечания исправлены)` | 3 PyTorch-теста и 1 FastAPI-тест корректно скипаются в CPU `.venv`; все инварианты Раздела 1 подтверждены |
 
 ### Часть II — Пошаговый запуск обучения (выполняется пользователем отдельно)
 
 | Этап | Описание | Статус | Коммит | Проверка / ревью | Метрики (WER / CER / RTF / loss) | Заметки |
 |---|---|---|---|---|---|---|
-| **Этап 0** | Установка `.venv-train` + прогон автотестов паритета с CUDA | `[ ] pending` | — | — | — | Запускается вручную (`setup_train_env.cmd`) |
+| **Этап 0** | Установка `.venv-train` + прогон автотестов паритета с CUDA | `[x] done` | `stage(0): verify .venv-train ...` | `OK (38/39 passed, 1 skipped — fastapi)` | `MFCC CPU 5.3e-5 / CUDA 7.6e-5; TDNNF CPU 6.9e-5 / CUDA 8.4e-5; LF-MMI < 1e-5` | `PyTorch 2.11.0+cu128`, `NVIDIA GeForce RTX 5080 (16 ГБ VRAM)`, Python `3.13.17` |
 | **Этап 1** | Сборка аудиокорпуса (`250h` / `120h` / `60h`) в FLAC + `SLR28 RIRS_NOISES` | `[ ] pending` | — | — | — | — |
 | **Этап 2** | Сборка текстового корпуса, словаря `75k` с вариантами произношения и `lm.arpa` | `[ ] pending` | — | — | — | — |
 | **Этап 3** | Монофонное обучение (30 ч) + акустический Data Cleaning (`align_clean`, отсев 1,5% брака) | `[ ] pending` | — | — | — | — |
@@ -96,3 +96,10 @@
 * **Найдено и исправлено (2 замечания):**
   1. В `test_chain_tdnnf_export_parity_and_stream` добавлен потоковый прогон `Stream(model, endpoint=True)` чанками + `partial()` + `flush()`.
   2. В `test_augmenter_specaugment_and_tree_stats` вход для `apply_spec_augment` заменён с константы `1.0` на случайный нормальный сигнал с проверкой реального маскирования валидной части без заполнения нулями паддинга.
+
+### Часть II — Этап 0 (окружение `.venv-train` и паритет CUDA)
+* **Среда:** `Python 3.13.17`, `PyTorch 2.11.0+cu128`, `datasets 5.2.0`, GPU `NVIDIA GeForce RTX 5080` (`16303 MiB`, драйвер `621.01`, `CUDA available: True`).
+* **Найдено и исправлено:**
+  1. В `setup_train_env.cmd` уточнён выбор интерпретатора `(3, 13) <= version < (3, 15)` с поиском `py -3.13`, `%LOCALAPPDATA%\Programs\Python\Python313\python.exe` и `.venv\pyvenv.cfg`, чтобы исключить попадание системного Python `3.15.1` (без колёс PyTorch `cu128`).
+  2. В `tests/test_pipeline.py` в `_synthetic_speech` добавлен детерминированный реалистичный микрофонный фон (`-46 dBFS`), устраняющий 9-порядковый динамический диапазон пустых FFT-бинов в `float32`, а в `TestTorchNumericalParity` добавлены явные проверки на CUDA GPU (`TorchPoveyMFCC` и `ChainLFMMICriterion`).
+* **Итог тестов:** `.venv-train` — `39 total (38 passed, 1 skipped)` за 18.2 с; боевой `.venv` — `39 total (35 passed, 4 skipped)`.
