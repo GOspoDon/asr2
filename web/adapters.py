@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import sys
 import threading
@@ -21,6 +22,7 @@ _SKIP_DIRS = {
     ".git",
     ".github",
     ".venv",
+    ".venv-train",
     "venv",
     "__pycache__",
     "node_modules",
@@ -103,9 +105,123 @@ def _threadpool_ctx():
 # ---------------------------------------------------------------------------
 
 
+def _env_flag(name: str, default: bool = False) -> bool:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in ("1", "true", "yes", "on")
+
+
+class _IdlePreRollVad:
+    """Мягкий VAD-гейт простоя с кольцевым pre-roll 300 мс (4800 сэмплов).
+
+    В режиме простоя (когда декодер молчит) накапливает немодифицированный
+    кольцевой буфер pre-roll и открывает подачу в Stream при превышении
+    адаптивного порога энергии (+10 дБ над фоном). Сам речевой сигнал
+    никогда не фильтруется и не искажается.
+    """
+
+    def __init__(
+        self,
+        pre_roll_samples: int = 4800,
+        trigger_db: float = 10.0,
+        min_speech_db: float = -55.0,
+        noise_alpha: float = 0.05,
+        hangover_silent_samples: int = 16000,
+    ) -> None:
+        self.pre_roll_bytes = int(pre_roll_samples) * 2
+        self.trigger_db = float(trigger_db)
+        self.min_speech_db = float(min_speech_db)
+        self.noise_alpha = float(noise_alpha)
+        self.hangover_silent_samples = int(hangover_silent_samples)
+        self._preroll = bytearray()
+        self._noise_db: Optional[float] = None
+        self._last_rms_db: float = -70.0
+        self._gate_open = False
+        self._silent_samples = 0
+
+    @property
+    def is_open(self) -> bool:
+        return self._gate_open
+
+    @staticmethod
+    def _chunk_rms_db(pcm_bytes: bytes) -> float:
+        import numpy as np
+
+        samples = np.frombuffer(pcm_bytes, dtype="<i2")
+        if samples.size == 0:
+            return -120.0
+        x = samples.astype(np.float64) / 32768.0
+        rms = float(np.sqrt(np.mean(x * x)))
+        return 20.0 * math.log10(max(rms, 1e-12))
+
+    def process_idle(self, pcm_bytes: bytes) -> Optional[bytes]:
+        """Обрабатывает чанк: возвращает немодифицированный PCM для Stream или None при простое."""
+        rms_db = self._chunk_rms_db(pcm_bytes)
+        clamped_db = max(rms_db, -70.0)
+        self._last_rms_db = clamped_db
+
+        if self._noise_db is None:
+            # Первый чанк инициализирует оценку фона (не выше -35 dBFS, чтобы не пропустить речь с 1-го кадра).
+            self._noise_db = min(clamped_db, -35.0)
+
+        threshold_db = max(self._noise_db + self.trigger_db, self.min_speech_db)
+
+        if not self._gate_open:
+            if rms_db >= threshold_db:
+                self._gate_open = True
+                self._silent_samples = 0
+                payload = bytes(self._preroll) + pcm_bytes
+                self._preroll.clear()
+                return payload
+            # Режим простоя: обновляем фон и держим последние 300 мс в кольцевом pre-roll.
+            self._noise_db = (1.0 - self.noise_alpha) * self._noise_db + self.noise_alpha * clamped_db
+            self._preroll.extend(pcm_bytes)
+            if len(self._preroll) > self.pre_roll_bytes:
+                del self._preroll[: len(self._preroll) - self.pre_roll_bytes]
+            return None
+
+        # Гейт открыт: пропускаем чанк без изменений и отслеживаем длинную тишину.
+        if rms_db < threshold_db:
+            self._silent_samples += len(pcm_bytes) // 2
+        else:
+            self._silent_samples = 0
+        return pcm_bytes
+
+    def notify_decoder_state(
+        self, finals: List[str], partial: str, stream_frames: int
+    ) -> bool:
+        """Закрывает гейт обратно в простой; возвращает True, если нужно сбросить Stream."""
+        if not self._gate_open:
+            return False
+        if finals and not partial and stream_frames == 0:
+            self._gate_open = False
+            self._silent_samples = 0
+            return False
+        if not partial:
+            # При отсутствии текста медленно подтягиваем оценку фона, чтобы
+            # громкий стационарный шум (>= -25 dBFS) не держал гейт открытым бесконечно.
+            if self._noise_db is not None and self._last_rms_db > self._noise_db:
+                self._noise_db += 0.02 * (self._last_rms_db - self._noise_db)
+            if self._silent_samples >= self.hangover_silent_samples:
+                self._gate_open = False
+                self._silent_samples = 0
+                return stream_frames > 0
+        return False
+
+    def reset(self) -> None:
+        self._preroll.clear()
+        self._noise_db = None
+        self._last_rms_db = -70.0
+        self._gate_open = False
+        self._silent_samples = 0
+
+
 class _Ruasr2Session(StreamingSession):
-    def __init__(self, stream: Any) -> None:
+    def __init__(self, stream: Any, idle_vad: Optional[bool] = None) -> None:
         self._stream = stream
+        use_vad = _env_flag("ASR_IDLE_VAD", False) if idle_vad is None else bool(idle_vad)
+        self._vad: Optional[_IdlePreRollVad] = _IdlePreRollVad() if use_vad else None
 
     def accept_pcm16(self, pcm_bytes: bytes) -> Tuple[List[str], str]:
         if not pcm_bytes:
@@ -114,18 +230,34 @@ class _Ruasr2Session(StreamingSession):
         usable = len(pcm_bytes) - (len(pcm_bytes) % 2)
         if usable <= 0:
             return [], self._stream.partial()
+        chunk = pcm_bytes[:usable]
+        if self._vad is not None:
+            payload = self._vad.process_idle(chunk)
+            if payload is None:
+                return [], ""
+            chunk = payload
         with _threadpool_ctx():
-            finals = [text.strip() for text in self._stream.accept(pcm_bytes[:usable]) if text and text.strip()]
+            finals = [text.strip() for text in self._stream.accept(chunk) if text and text.strip()]
             partial = (self._stream.partial() or "").strip()
+        if self._vad is not None:
+            should_reset = self._vad.notify_decoder_state(
+                finals, partial, int(getattr(self._stream, "frames", 0))
+            )
+            if should_reset:
+                self._stream.reset()
         return finals, partial
 
     def flush(self) -> str:
         with _threadpool_ctx():
             text = (self._stream.flush() or "").strip()
+        if self._vad is not None:
+            self._vad.reset()
         return text
 
     def reset(self) -> None:
         self._stream.reset()
+        if self._vad is not None:
+            self._vad.reset()
 
 
 class Ruasr2Adapter(EngineAdapter):
@@ -185,7 +317,8 @@ class Ruasr2Adapter(EngineAdapter):
 
     def create_session(self, loaded_model: Any, **options: Any) -> StreamingSession:
         _, Stream = self._import_ruasr2()
-        return _Ruasr2Session(Stream(loaded_model, endpoint=True))
+        idle_vad = options.get("idle_vad", None)
+        return _Ruasr2Session(Stream(loaded_model, endpoint=True), idle_vad=idle_vad)
 
 
 # ---------------------------------------------------------------------------

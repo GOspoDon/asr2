@@ -143,8 +143,18 @@
 * **Назначение:** Готовые воспроизводимые конфигурации для полного (`250h`, `max_pdfs=1500`, `min_frames=800`, `mono=30h`) и ускоренного (`60h`, `max_pdfs=1200`, `min_frames=400`, `mono=15h`) циклов обучения на GPU 16 ГБ VRAM (`context_lfmmi.batch_size=16`).
 
 ### Блок C — Улучшения системы живой диктовки (`asr2/web/`)
-* `web/static/index.html`, `web/static/app.js`, `web/static/styles.css` — *ожидает реализации*.
-* `web/adapters.py` — *ожидает реализации*.
+
+#### `web/static/index.html`, `web/static/app.js`, `web/static/styles.css`
+* **Назначение:** Переключатель «Сырой микрофон (без шумодава и АРУ браузера)» в веб-интерфейсе живой диктовки.
+* **Входы и выходы:** Состояние чекбокса `#rawMicToggle` (сохраняется в `localStorage["ruasr2_raw_mic"]`) → аудиоограничения `navigator.mediaDevices.getUserMedia`.
+* **Принцип работы:** При включённом чекбоксе в `getUserMedia` передаются `noiseSuppression: false`, `autoGainControl: false`, `echoCancellation: false`, что исключает срезание русских глухих согласных и разгон фонового шума в паузах со стороны WebRTC DSP. Во время `pendingStart`, загрузки и записи чекбокс блокируется; обновлены query-версии ассетов (`styles.css?v=4`, `app.js?v=3`).
+
+#### `web/adapters.py`
+* **Назначение:** Опциональный мягкий VAD-гейт простоя с кольцевым `pre-roll 300 мс` (`4 800` сэмплов) в `_Ruasr2Session` и исключение `.venv-train` из сканирования `ModelRegistry`.
+* **Входы и выходы:** Переменная среды `ASR_IDLE_VAD=1` (или `idle_vad=True` в `create_session`) и входные чанки PCM16 16 кГц → немодифицированные байты PCM16 в `Stream.accept()`.
+* **Ключевые классы и функции:** `_env_flag`, `_IdlePreRollVad`, `_Ruasr2Session`.
+* **Принцип работы:** В режиме простоя (`not is_open`) входящие чанки не прогоняются через `Stream`, а копятся в кольцевом буфере `pre-roll` (последние `4 800` сэмплов) с EMA-оценкой фона (`noise_alpha=0.05`). При превышении порога `max(noise_db + 10 дБ, -55 dBFS)` гейт открывается и отдаёт `bytes(preroll) + chunk` без каких-либо модификаций сигнала. Обратно гейт закрывается при завершении фразы (`finals and not partial and stream_frames == 0`) или по hangover-таймауту тишины (`1.0 с`) при пустом `partial` со сбросом `Stream.reset()`; при громком стационарном шуме без речи оценка фона медленно адаптируется вверх, предотвращая зависание гейта.
+* **Ограничения и инварианты:** По умолчанию `ASR_IDLE_VAD` выключен (полная обратная совместимость с `tests/test_web.py`); никакого шумоподавления или модификации PCM16 не выполняется; без PyTorch/Kaldi/Vosk.
 
 ### Блок D — Автотесты верификации (`asr2/tests/`)
 * `tests/test_pipeline.py` — *ожидает реализации*.

@@ -1,7 +1,7 @@
 # Статус пайплайна обучения и улучшения `ruasr2`
 
 > **Рабочая ветка:** `feat/tdnnf-training-pipeline`
-> **Текущий активный этап:** `Блок B3 — завершён (следующий: Блок C)`
+> **Текущий активный этап:** `Блок C — завершён (следующий: Блок D)`
 > **Режим:** Часть I (реализация кода и тестов без установки CUDA-окружения, скачивания корпусов и запуска реального обучения)
 
 ---
@@ -16,8 +16,8 @@
 | **Блок A** | Расширение `g2p_variants` и `bigram(min_bigram_count)` + `repack_graph` в `ruasr2/` | `[x] done` | `ba77283` | `27 total (26 passed, 1 skipped) + smoke` | `OK (5 замечаний исправлены)` | Проверена переупаковка `models/e20` во временной папке; полные unit-тесты в Блоке D |
 | **Блок B1** | Окружение обучения (`setup_train_env.cmd`, `requirements-train.txt`, `.gitignore`) и сборщики корпусов (`build_audio_corpus.py`, `build_lm_lexicon.py`) | `[x] done` | `73d6b8b` | `27 total (26 passed, 1 skipped) + smoke` | `OK (8 замечаний исправлены)` | Проверена оффлайн-сборка FLAC/Kaldi/`--resume`/LM на синтетике без запуска `setup_train_env.cmd` |
 | **Блок B2** | GPU-архитектура (`torch_tdnnf.py`: `TorchPoveyMFCC`, `AudioAugmenter`, `ChainTdnnfNet`, `export_to_ruasr2`) и `torch_lfmmi.py` | `[x] done` | `ad910b6` | `27 total (26 passed, 1 skipped) + CPU smoke` | `OK (11 замечаний исправлены)` | PyTorch-тесты паритета подготовлены к Блоку D и запуску в `.venv-train` |
-| **Блок B3** | Оркестратор (`train_pipeline.py`), упаковщик (`compile_bundle.py`), тюнер (`tune_decoder.py`) и конфиги (`train_250h.json`, `train_60h.json`) | `[x] done` | `stage(B3): add resumable training ...` | `27 total (26 passed, 1 skipped) + smoke` | `OK (5 блокеров + 3 major + 10 minor исправлены)` | Проверена переупаковка и тюнинг на Windows без `mmap` блокировок |
-| **Блок C** | Переключатель «Сырой микрофон» в `web/static/` и мягкий `idle pre-roll VAD` (`ASR_IDLE_VAD`) в `web/adapters.py` | `[ ] pending` | — | — | — | — |
+| **Блок B3** | Оркестратор (`train_pipeline.py`), упаковщик (`compile_bundle.py`), тюнер (`tune_decoder.py`) и конфиги (`train_250h.json`, `train_60h.json`) | `[x] done` | `0b08237` | `27 total (26 passed, 1 skipped) + smoke` | `OK (5 блокеров + 3 major + 10 minor исправлены)` | Проверена переупаковка и тюнинг на Windows без `mmap` блокировок |
+| **Блок C** | Переключатель «Сырой микрофон» в `web/static/` и мягкий `idle pre-roll VAD` (`ASR_IDLE_VAD`) в `web/adapters.py` | `[x] done` | `stage(C): add raw microphone ...` | `29 total (28 passed, 1 skipped)` | `OK (3 замечания исправлены)` | Добавлены unit-тесты `TestIdlePreRollVad` в `tests/test_web.py` |
 | **Блок D** | Автотесты паритета и регрессии (`tests/test_pipeline.py`) и полный прогон `unittest` | `[ ] pending` | — | — | — | — |
 
 ### Часть II — Пошаговый запуск обучения (выполняется пользователем отдельно)
@@ -83,3 +83,10 @@
   4. В `tune_decoder.py` добавлено явное освобождение `mmap` (`_release_model`) перед `repack_graph` и очисткой `TemporaryDirectory` (исключён `PermissionError` на Windows), плюс сброс `acoustic-scale="1"` в `repack_graph`, поддержка `--lm-dir`, защита от коллизии имён `dev_dirs` и коротких записей `< 400`.
   5. Исправлен жизненный цикл `--resume`: удаление `checkpoint.pt` после `*_final.pt`, быстрый пропуск готовых стадий, сохранение чекпоинта на пропущенных батчах, включение `seed` в `signature`.
   6. В `compile_bundle.py` реализован атомарный swap каталога (`_atomic_swap_dir`) и валидация параметров декодера; в конфигах `context_lfmmi.batch_size` снижен до `16` для запаса по 16 ГБ VRAM.
+
+### Блок C
+* **Проверено:** `web/static/index.html`, `web/static/app.js`, `web/static/styles.css`, `web/adapters.py` — сохранение `rawMicToggle` в `localStorage`, флаги `getUserMedia`, отсутствие серверного шумоподавления, неизменность PCM16 в `_IdlePreRollVad`, совместимость с `tests/test_web.py`.
+* **Найдено и исправлено (3 замечания):**
+  1. Исправлено возможное зависание `_IdlePreRollVad` при коротком хлопке (`stream_frames > 0`) и при громком постоянном фоне `>= -25 dBFS`: гейт закрывается по hangover-таймауту с вызовом `Stream.reset()`, а оценка фона медленно адаптируется при `not partial`.
+  2. Уточнено закрытие гейта по `finals and not partial and stream_frames == 0` и блокировка `#rawMicToggle` на время `pendingStart` в `app.js`.
+  3. Добавлены unit-тесты `TestIdlePreRollVad` в `tests/test_web.py`.

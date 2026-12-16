@@ -8,7 +8,10 @@
 
   const recordBtn = document.getElementById("recordBtn");
   const recordBtnLabel = document.getElementById("recordBtnLabel");
+  const rawMicToggle = document.getElementById("rawMicToggle");
   const levelBar = document.getElementById("levelBar");
+
+  const RAW_MIC_STORAGE_KEY = "ruasr2_raw_mic";
 
   const statusBadge = document.getElementById("statusBadge");
   const statusText = document.getElementById("statusText");
@@ -85,6 +88,9 @@
     modelSelect.disabled = isRecording || busy || models.length === 0;
     browseFolderBtn.disabled = isRecording || busy || isBrowsing;
     refreshModelsBtn.disabled = isRecording || busy || isBrowsing;
+    if (rawMicToggle) {
+      rawMicToggle.disabled = isRecording || pendingStart || busy;
+    }
     recordBtn.disabled = !wsReady || !hasModel || busy;
 
     recordBtn.classList.toggle("recording", isRecording);
@@ -237,12 +243,13 @@
       throw new Error("Браузер не поддерживает захват микрофона (откройте страницу через http://127.0.0.1 или localhost).");
     }
 
+    const rawMic = Boolean(rawMicToggle && rawMicToggle.checked);
     mediaStream = await navigator.mediaDevices.getUserMedia({
       audio: {
         channelCount: 1,
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
+        echoCancellation: !rawMic,
+        noiseSuppression: !rawMic,
+        autoGainControl: !rawMic,
       },
       video: false,
     });
@@ -307,12 +314,14 @@
 
     showError("");
     pendingStart = true;
+    updateButtons();
 
     try {
       await startAudioCapture();
     } catch (err) {
       pendingStart = false;
       stopAudioCapture();
+      updateButtons();
       showError(`Доступ к микрофону: ${err.message}`);
       return;
     }
@@ -424,6 +433,17 @@
     currentPartial = "";
     renderTranscript();
   });
+
+  if (rawMicToggle) {
+    try {
+      rawMicToggle.checked = localStorage.getItem(RAW_MIC_STORAGE_KEY) === "1";
+    } catch {}
+    rawMicToggle.addEventListener("change", () => {
+      try {
+        localStorage.setItem(RAW_MIC_STORAGE_KEY, rawMicToggle.checked ? "1" : "0");
+      } catch {}
+    });
+  }
 
   // Инициализация
   fetchModels(false);
