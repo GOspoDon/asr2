@@ -124,6 +124,8 @@ class TestG2PVariants(unittest.TestCase):
             [["o", "k", "n", "o"], ["a", "k", "n", "o"]],
         )
         self.assertEqual(g2p_variants("123"), [])
+        self.assertEqual(g2p_variants("ъ"), [])
+        self.assertEqual(g2p_variants("ь"), [])
         self.assertEqual(g2p_variants("вода", max_variants=0), [])
 
 

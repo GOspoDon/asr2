@@ -22,7 +22,11 @@ TATOEBA_RU_URL = (
     "https://downloads.tatoeba.org/exports/per_language/rus/rus_sentences.tsv.bz2"
 )
 UD_TAIGA_URLS = (
-    "https://raw.githubusercontent.com/UniversalDependencies/UD_Russian-Taiga/master/ru_taiga-ud-train.conllu",
+    "https://raw.githubusercontent.com/UniversalDependencies/UD_Russian-Taiga/master/ru_taiga-ud-train-a.conllu",
+    "https://raw.githubusercontent.com/UniversalDependencies/UD_Russian-Taiga/master/ru_taiga-ud-train-b.conllu",
+    "https://raw.githubusercontent.com/UniversalDependencies/UD_Russian-Taiga/master/ru_taiga-ud-train-c.conllu",
+    "https://raw.githubusercontent.com/UniversalDependencies/UD_Russian-Taiga/master/ru_taiga-ud-train-d.conllu",
+    "https://raw.githubusercontent.com/UniversalDependencies/UD_Russian-Taiga/master/ru_taiga-ud-train-e.conllu",
     "https://raw.githubusercontent.com/UniversalDependencies/UD_Russian-Taiga/master/ru_taiga-ud-dev.conllu",
     "https://raw.githubusercontent.com/UniversalDependencies/UD_Russian-Taiga/master/ru_taiga-ud-test.conllu",
 )
@@ -206,9 +210,13 @@ def build_lm_and_lexicon(args: argparse.Namespace) -> dict:
     for w in sorted_words:
         if len(vocab_prons) >= args.max_vocab:
             break
-        variants = g2p_variants(
-            w, stress_vowel_idx=stress_map.get(w), max_variants=args.max_variants
-        )
+        variants = [
+            seq
+            for seq in g2p_variants(
+                w, stress_vowel_idx=stress_map.get(w), max_variants=args.max_variants
+            )
+            if seq
+        ]
         if variants:
             vocab_prons[w] = variants
 

@@ -189,6 +189,8 @@ def g2p_variants(
         return []
 
     canonical = _items_to_phones(items)
+    if not canonical:
+        return []
     if max_variants == 1 and stress_vowel_idx is None and "ё" not in word:
         return [canonical]
 
