@@ -1,7 +1,7 @@
 # Статус пайплайна обучения и улучшения `ruasr2`
 
 > **Рабочая ветка:** `feat/tdnnf-training-pipeline`
-> **Текущий активный этап:** `Часть II, Этап 4 завершён — ожидание запуска Этапа 5а (context_ce)`
+> **Текущий активный этап:** `Часть II, Этапы 5а–5б завершены — ожидание запуска Этапа 5в (context_lfmmi)`
 > **Режим:** Часть II — пошаговый запуск обучения (`runs\tdnnf_large_250h`)
 
 ---
@@ -28,9 +28,9 @@
 | **Этап 1** | Сборка аудиокорпуса (`250h` / `120h` / `60h`) в FLAC + `SLR28 RIRS_NOISES` | `[x] done` | `5538322` | `OK (zero dev/train leak, FLAC & SLR28 verified)` | `train: 160 151 utts (238.54 ч); dev_all: 1 860 utts (2.21 ч); всего 240.75 ч` | `asr2\data\corpus_250h` (~15.7 ГБ на диске); `60 000` RIR + `1 260` шумов; отсеяно `59 348` записей (`304` утечки) |
 | **Этап 2** | Сборка текстового корпуса, словаря `75k` с вариантами произношения и `lm.arpa` | `[x] done` | `992d8a8` | `OK (42/42 phones, ARPA valid, 0 empty prons)` | `vocab=73 795 (114 174 vars), 783 455 bigrams; OOV dev_sova=4.65%, dev_all=8.88% (vs 37.74% e20)` | `asr2\data\lm_ru_75k` (`1 686 504` предложений: `train ×5` + `Tatoeba` + `UD Taiga`) |
 | **Этап 3** | Монофонное обучение (30 ч) + акустический Data Cleaning (`align_clean`, отсев 1,5% брака) | `[x] done` | `9e7f414` | `OK (0 errors, finite stats, 38/39 .venv-train, 35/39 .venv)` | `mono CE: 5.16 → ep1 3.33 → ep4 1.725; kept 157 748 / 160 150 (~235.69 ч); 12 811 triphone contexts` | `34 мин 17 с` на RTX 5080; `ll_threshold=-3.10802`, отсев `2 402` (1,5%) |
-| **Этап 4** | Построение дерева трифонов `tree.json` (`1400–1600` PDF) | `[x] done` | `(pending)` | `OK (pdf_parents + 83 248 contexts verified in .venv)` | `pdf_count=1500 (1500/1500 reachable), sil=[0], median=25/phone` | `19 с`; `467.2 КБ`, `max_pdfs=1500, min_frames=800`, топ-гласные `a:300, e:119, i:84, o:78, u:64` |
-| **Этап 5а** | Контекстная TDNN-F — прогрев CE (2 эпохи) | `[ ] pending` | — | — | — | — |
-| **Этап 5б** | Калибровка `BatchNorm` по чистой речи (`calib_bn`) | `[ ] pending` | — | — | — | — |
+| **Этап 4** | Построение дерева трифонов `tree.json` (`1400–1600` PDF) | `[x] done` | `d87ff16` | `OK (pdf_parents + 83 248 contexts verified in .venv)` | `pdf_count=1500 (1500/1500 reachable), sil=[0], median=25/phone` | `19 с`; `467.2 КБ`, `max_pdfs=1500, min_frames=800`, топ-гласные `a:300, e:119, i:84, o:78, u:64` |
+| **Этап 5а** | Контекстная TDNN-F — прогрев CE (2 эпохи) | `[x] done` | `(pending)` | `OK (9 860 steps, 0 NaN, weights finite)` | `loss: 8.59 → ep1 6.45 → ep2 3.265 (last 500: 3.048, main 2.770, min 2.403)` | `~2 ч` на RTX 5080; `2 372 316` параметров, `1 500` PDF, `157 748` записей, аугментации активны |
+| **Этап 5б** | Калибровка `BatchNorm` по чистой речи (`calib_bn`) | `[x] done` | `(pending)` | `OK (14 BN layers calibrated, 0 weight diffs, finite)` | `running_var ∈ [0.137, 684.0]`; `prefinal_bn2.mean == 0.00000` (точный ноль после `prefinal_bn1`) | `~1 мин`; послойный Chan/Welford по `2 000` чистых записей (`63` батча) |
 | **Этап 5в** | Обучение Chain LF-MMI + `0.1 * xent` (6 эпох GPU) | `[ ] pending` | — | — | — | — |
 | **Этап 6** | Компиляция WFST и упаковка модели `ruasr2` + `validate(full=True)` | `[ ] pending` | — | — | — | — |
 | **Этап 7** | Тюнинг декодера (`lm_scale`, `word_cost`, `beam`, `min_trailing_silence`) на `dev_*` и `dev_my_mic` | `[ ] pending` | — | — | — | — |
@@ -136,3 +136,11 @@
   * `roots = 43`, `pdf_count = 1500` (цель `1400–1600`, `min_frames = 800`), валидация `ruasr2.context.pdf_parents(tree)` пройдена без ошибок.
   * Исчерпывающий проход по всем `83 248` контекстам `(l, c, r)` (`BOUNDARY..42`): `invalid = 0`, достижимы все `1500 / 1500` листьев; `sil` строго остаётся одним листом (`[0]`).
   * Распределение PDF по 42 речевым фонемам: `min = 1` (`hj`), `median = 25`, `max = 300` (`a: 300`, `e: 119`, `i: 84`, `o: 78`, `u: 64`).
+
+### Часть II — Этапы 5а–5б (`context_ce` + `calib_bn`)
+* **Артефакты:** `asr2\runs\tdnnf_large_250h\context_ce\context_ce_final.pt`, `context_ce\metrics.jsonl` (`9 860` шагов), `context_bn_calib.pt`. Общее время выполнения на RTX 5080: `2 ч 01 мин 06 с`.
+* **Метрики и независимая проверка:**
+  * `context_ce`: `157 748` записей, `1 500` PDF, `2 372 316` экспортируемых параметров, аугментации (`speed + RIR + noise + SpecAugment`), `any_nan = False`, `max_grad_norm = 8.15`.
+    * Эпоха 1 (`refine=False`): средний `loss = 6.4522` (`loss_main = 5.8648`).
+    * Эпоха 2 (`refine=True`, Viterbi): средний `loss = 3.2651` (`loss_main = 2.9672`), последние 500 шагов — `loss = 3.0482` (`loss_main = 2.7701`), минимум `2.4027`. Промежуточный `checkpoint.pt` корректно удалён после сохранения `context_ce_final.pt`.
+  * `calib_bn`: послойная калибровка Chan/Welford всех `14` слоёв `FixedBatchNorm` по `2 000` чистым записям (`63` батча). Проверено: `non_finite_tensors = 0`, не-BN веса не изменены (`non_bn_weight_diffs = 0`), все 14 дисперсий положительны и конечны (`[0.137, 684.0]`), а `prefinal_bn2.running_mean == 0.0` (подтверждает точное обнуление среднего предыдущим `prefinal_bn1` перед линейным `prefinal_lin` без смещения).
