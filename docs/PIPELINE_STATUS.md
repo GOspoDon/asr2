@@ -1,7 +1,7 @@
 # Статус пайплайна обучения и улучшения `ruasr2`
 
 > **Рабочая ветка:** `feat/tdnnf-training-pipeline`
-> **Текущий активный этап:** `Часть II, Этап 3 завершён — ожидание запуска Этапа 4 (tree)`
+> **Текущий активный этап:** `Часть II, Этап 4 завершён — ожидание запуска Этапа 5а (context_ce)`
 > **Режим:** Часть II — пошаговый запуск обучения (`runs\tdnnf_large_250h`)
 
 ---
@@ -27,8 +27,8 @@
 | **Этап 0** | Установка `.venv-train` + прогон автотестов паритета с CUDA | `[x] done` | `3216904` | `OK (38/39 passed, 1 skipped — fastapi)` | `MFCC CPU 5.3e-5 / CUDA 7.6e-5; TDNNF CPU 6.9e-5 / CUDA 8.4e-5; LF-MMI < 1e-5` | `PyTorch 2.11.0+cu128`, `NVIDIA GeForce RTX 5080 (16 ГБ VRAM)`, Python `3.13.17` |
 | **Этап 1** | Сборка аудиокорпуса (`250h` / `120h` / `60h`) в FLAC + `SLR28 RIRS_NOISES` | `[x] done` | `5538322` | `OK (zero dev/train leak, FLAC & SLR28 verified)` | `train: 160 151 utts (238.54 ч); dev_all: 1 860 utts (2.21 ч); всего 240.75 ч` | `asr2\data\corpus_250h` (~15.7 ГБ на диске); `60 000` RIR + `1 260` шумов; отсеяно `59 348` записей (`304` утечки) |
 | **Этап 2** | Сборка текстового корпуса, словаря `75k` с вариантами произношения и `lm.arpa` | `[x] done` | `992d8a8` | `OK (42/42 phones, ARPA valid, 0 empty prons)` | `vocab=73 795 (114 174 vars), 783 455 bigrams; OOV dev_sova=4.65%, dev_all=8.88% (vs 37.74% e20)` | `asr2\data\lm_ru_75k` (`1 686 504` предложений: `train ×5` + `Tatoeba` + `UD Taiga`) |
-| **Этап 3** | Монофонное обучение (30 ч) + акустический Data Cleaning (`align_clean`, отсев 1,5% брака) | `[x] done` | `(pending)` | `OK (0 errors, finite stats, 38/39 .venv-train, 35/39 .venv)` | `mono CE: 5.16 → ep1 3.33 → ep4 1.725; kept 157 748 / 160 150 (~235.69 ч); 12 811 triphone contexts` | `34 мин 17 с` на RTX 5080; `ll_threshold=-3.10802`, отсев `2 402` (1,5%) |
-| **Этап 4** | Построение дерева трифонов `tree.json` (`1400–1600` PDF) | `[ ] pending` | — | — | — | — |
+| **Этап 3** | Монофонное обучение (30 ч) + акустический Data Cleaning (`align_clean`, отсев 1,5% брака) | `[x] done` | `9e7f414` | `OK (0 errors, finite stats, 38/39 .venv-train, 35/39 .venv)` | `mono CE: 5.16 → ep1 3.33 → ep4 1.725; kept 157 748 / 160 150 (~235.69 ч); 12 811 triphone contexts` | `34 мин 17 с` на RTX 5080; `ll_threshold=-3.10802`, отсев `2 402` (1,5%) |
+| **Этап 4** | Построение дерева трифонов `tree.json` (`1400–1600` PDF) | `[x] done` | `(pending)` | `OK (pdf_parents + 83 248 contexts verified in .venv)` | `pdf_count=1500 (1500/1500 reachable), sil=[0], median=25/phone` | `19 с`; `467.2 КБ`, `max_pdfs=1500, min_frames=800`, топ-гласные `a:300, e:119, i:84, o:78, u:64` |
 | **Этап 5а** | Контекстная TDNN-F — прогрев CE (2 эпохи) | `[ ] pending` | — | — | — | — |
 | **Этап 5б** | Калибровка `BatchNorm` по чистой речи (`calib_bn`) | `[ ] pending` | — | — | — | — |
 | **Этап 5в** | Обучение Chain LF-MMI + `0.1 * xent` (6 эпох GPU) | `[ ] pending` | — | — | — | — |
@@ -129,3 +129,10 @@
   * `align_clean`: выровнено `160 150 / 160 150` (`alignment_failed = 0`), отсеяно нижние `1,5%` (`2 402` записи, порог `ll_threshold = -3.10802`), сохранено `157 748` чистых записей (`wav.scp` и `text` совпадают построчно).
   * `triphone_stats.npz`: `12 811` трифонных контекстов, `28 283 057` кадров с шагом 30 мс (`~235,69 ч` чистой речи), все статистики конечны (`all_finite = True`).
   * Регрессионные тесты после правок: `.venv` — `39 total (35 passed, 4 skipped)`; `.venv-train` — `39 total (38 passed, 1 skipped)`.
+
+### Часть II — Этап 4 (дерево трифонов `tree.json`)
+* **Артефакт:** `asr2\runs\tdnnf_large_250h\tree.json` (`467,2 КБ`). Время построения на CPU: `19 с`.
+* **Метрики и независимая проверка (`.venv` без PyTorch):**
+  * `roots = 43`, `pdf_count = 1500` (цель `1400–1600`, `min_frames = 800`), валидация `ruasr2.context.pdf_parents(tree)` пройдена без ошибок.
+  * Исчерпывающий проход по всем `83 248` контекстам `(l, c, r)` (`BOUNDARY..42`): `invalid = 0`, достижимы все `1500 / 1500` листьев; `sil` строго остаётся одним листом (`[0]`).
+  * Распределение PDF по 42 речевым фонемам: `min = 1` (`hj`), `median = 25`, `max = 300` (`a: 300`, `e: 119`, `i: 84`, `o: 78`, `u: 64`).
