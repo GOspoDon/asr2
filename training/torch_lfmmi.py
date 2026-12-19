@@ -91,11 +91,19 @@ if torch is not None:
         разбросе логитов > 80 и обеспечивает точность < 1e-12 против эталона).
         """
 
-        def __init__(self, graph: Graph, compute_dtype: torch.dtype = torch.float64):
+        def __init__(
+            self,
+            graph: Graph,
+            compute_dtype: torch.dtype = torch.float64,
+            batch_chunk_size: int = 4,
+        ):
             super().__init__()
+            if batch_chunk_size < 1:
+                raise ValueError("batch_chunk_size must be >= 1")
             self.num_states = int(len(graph.pdf))
             self.num_pdfs = int(graph.pdf.max()) + 1
             self.factored = graph.factors is not None
+            self.batch_chunk_size = int(batch_chunk_size)
 
             self.register_buffer(
                 "pdf", torch.as_tensor(graph.pdf, dtype=torch.long)
@@ -207,30 +215,24 @@ if torch is not None:
             )
 
         @torch.no_grad()
-        def forward_backward(
+        def _forward_backward_chunk(
             self,
-            scores: torch.Tensor,
-            lengths: torch.Tensor,
+            scores_c: torch.Tensor,
+            lengths_dev: torch.Tensor,
         ) -> tuple[torch.Tensor, torch.Tensor]:
-            """Вычисляет (logZ_den [B], post_den [B, T_max, num_pdfs]) с учётом длин."""
-            B, T_max, num_pdfs = scores.shape
-            device = scores.device
+            """Выполняет точный forward-backward по микро-чанку без пред-аллокации emit."""
+            Bc, T_c, num_pdfs = scores_c.shape
+            device = scores_c.device
             dtype = self.initial.dtype
-            lengths_dev = torch.as_tensor(lengths, device=device, dtype=torch.long).reshape(-1)
-            if len(lengths_dev) != B:
-                raise ValueError(f"lengths size {len(lengths_dev)} != batch size {B}")
-            if not bool(((lengths_dev >= 1) & (lengths_dev <= T_max)).all()):
-                raise ValueError(f"lengths must satisfy 1 <= L <= {T_max}")
 
-            scores_c = scores.to(dtype=dtype)
-
-            emit = scores_c.index_select(2, self.pdf)
             alpha = torch.empty(
-                (T_max, B, self.num_states), dtype=dtype, device=device
+                (T_c, Bc, self.num_states), dtype=dtype, device=device
             )
-            alpha[0] = self.initial.unsqueeze(0) + emit[:, 0, :]
+            alpha[0] = self.initial.unsqueeze(0) + scores_c[:, 0, :].index_select(
+                1, self.pdf
+            )
 
-            for t in range(1, T_max):
+            for t in range(1, T_c):
                 if self.factored:
                     pred = self._propagate_factored(
                         alpha[t - 1],
@@ -241,23 +243,23 @@ if torch is not None:
                     )
                 else:
                     pred = self._propagate_dense(alpha[t - 1], self.exp_w_fwd)
-                alpha[t] = pred + emit[:, t, :]
+                alpha[t] = pred + scores_c[:, t, :].index_select(1, self.pdf)
 
-            batch_idx = torch.arange(B, device=device, dtype=torch.long)
-            last_alpha = alpha[lengths_dev - 1, batch_idx]  # (B, S)
+            batch_idx = torch.arange(Bc, device=device, dtype=torch.long)
+            last_alpha = alpha[lengths_dev - 1, batch_idx]  # (Bc, S)
             log_z = torch.logsumexp(last_alpha + self.final.unsqueeze(0), dim=-1)
             if not torch.isfinite(log_z).all():
                 raise ValueError("non-finite denominator logZ in LF-MMI")
 
             post = torch.zeros(
-                (B, T_max, num_pdfs), dtype=dtype, device=device
+                (Bc, T_c, num_pdfs), dtype=dtype, device=device
             )
-            final_row = self.final.unsqueeze(0).expand(B, -1)
+            final_row = self.final.unsqueeze(0).expand(Bc, -1)
             beta = final_row.clone()
-            pdf_expand = self.pdf.unsqueeze(0).expand(B, -1)
+            pdf_expand = self.pdf.unsqueeze(0).expand(Bc, -1)
 
-            for t in range(T_max - 1, -1, -1):
-                active = (t < lengths_dev).unsqueeze(1)  # (B, 1)
+            for t in range(T_c - 1, -1, -1):
+                active = (t < lengths_dev).unsqueeze(1)  # (Bc, 1)
                 is_last = (t == (lengths_dev - 1)).unsqueeze(1)
                 beta_cur = torch.where(is_last, final_row, beta)
 
@@ -269,7 +271,7 @@ if torch is not None:
                 post[:, t, :].scatter_add_(1, pdf_expand, gamma)
 
                 if t > 0:
-                    step_in = beta_cur + emit[:, t, :]
+                    step_in = beta_cur + scores_c[:, t, :].index_select(1, self.pdf)
                     if self.factored:
                         beta = self._propagate_factored(
                             step_in,
@@ -282,6 +284,57 @@ if torch is not None:
                         beta = self._propagate_dense(step_in, self.exp_w_bwd)
 
             return log_z, post
+
+        @torch.no_grad()
+        def forward_backward(
+            self,
+            scores: torch.Tensor,
+            lengths: torch.Tensor,
+        ) -> tuple[torch.Tensor, torch.Tensor]:
+            """Вычисляет (logZ_den [B], post_den [B, T_max, num_pdfs]) с учётом длин.
+
+            Сортирует элементы батча по длине и обрабатывает микро-чанками
+            ``batch_chunk_size`` без пред-аллокации ``emit``, что математически
+            идентично полному батчу, но снижает пиковую VRAM и лишние вычисления.
+            """
+            B, T_max, num_pdfs = scores.shape
+            device = scores.device
+            dtype = self.initial.dtype
+            lengths_dev = torch.as_tensor(lengths, device=device, dtype=torch.long).reshape(-1)
+            if len(lengths_dev) != B:
+                raise ValueError(f"lengths size {len(lengths_dev)} != batch size {B}")
+            if not bool(((lengths_dev >= 1) & (lengths_dev <= T_max)).all()):
+                raise ValueError(f"lengths must satisfy 1 <= L <= {T_max}")
+
+            scores_c = scores.to(dtype=dtype)
+            if B <= self.batch_chunk_size:
+                t_c = int(lengths_dev.max().item())
+                log_z, post_c = self._forward_backward_chunk(
+                    scores_c[:, :t_c], lengths_dev
+                )
+                if t_c == T_max:
+                    return log_z, post_c
+                post_full = torch.zeros(
+                    (B, T_max, num_pdfs), dtype=dtype, device=device
+                )
+                post_full[:, :t_c] = post_c
+                return log_z, post_full
+
+            order = torch.argsort(lengths_dev)
+            log_z_all = torch.empty((B,), dtype=dtype, device=device)
+            post_all = torch.zeros(
+                (B, T_max, num_pdfs), dtype=dtype, device=device
+            )
+            for start in range(0, B, self.batch_chunk_size):
+                idx = order[start : start + self.batch_chunk_size]
+                len_c = lengths_dev.index_select(0, idx)
+                t_c = int(len_c.max().item())
+                sc_c = scores_c.index_select(0, idx)[:, :t_c]
+                lz_c, post_c = self._forward_backward_chunk(sc_c, len_c)
+                log_z_all.index_copy_(0, idx, lz_c)
+                post_all[idx, :t_c] = post_c
+
+            return log_z_all, post_all
 
     class _LFMMIFunction(torch.autograd.Function):
         @staticmethod
