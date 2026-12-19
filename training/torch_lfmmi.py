@@ -95,7 +95,7 @@ if torch is not None:
             self,
             graph: Graph,
             compute_dtype: torch.dtype = torch.float64,
-            batch_chunk_size: int = 4,
+            batch_chunk_size: int = 8,
         ):
             super().__init__()
             if batch_chunk_size < 1:
