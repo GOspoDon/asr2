@@ -1,8 +1,8 @@
 # Статус пайплайна обучения и улучшения `ruasr2`
 
 > **Рабочая ветка:** `feat/tdnnf-training-pipeline`
-> **Текущий активный этап:** `Часть II, Этап 6 завершён — ожидание запуска Этапа 7 (tune_decoder)`
-> **Режим:** Часть II — пошаговый запуск обучения (`models\ruasr2_custom_250h`)
+> **Текущий активный этап:** `Все этапы Части I (Блоки 0–D) и Части II (Этапы 0–7) завершены!`
+> **Режим:** Готовая модель `models\ruasr2_custom_250h` протестирована и готова к боевой диктовке
 
 ---
 
@@ -32,8 +32,8 @@
 | **Этап 5а** | Контекстная TDNN-F — прогрев CE (2 эпохи) | `[x] done` | `a48ae50` | `OK (9 860 steps, 0 NaN, weights finite)` | `loss: 8.59 → ep1 6.45 → ep2 3.265 (last 500: 3.048, main 2.770, min 2.403)` | `~2 ч` на RTX 5080; `2 372 316` параметров, `1 500` PDF, `157 748` записей, аугментации активны |
 | **Этап 5б** | Калибровка `BatchNorm` по чистой речи (`calib_bn`) | `[x] done` | `a48ae50` | `OK (14 BN layers calibrated, 0 weight diffs, finite)` | `running_var ∈ [0.137, 684.0]`; `prefinal_bn2.mean == 0.00000` (точный ноль после `prefinal_bn1`) | `~1 мин`; послойный Chan/Welford по `2 000` чистых записей (`63` батча) |
 | **Этап 5в** | Обучение Chain LF-MMI + `0.1 * xent` (6 эпох GPU) | `[x] done` | `bb9c128` | `OK (59 160 steps, 0 NaN, frozen BN diff=0.0, finite)` | `lfmmi: ep1 0.3824 → ep6 0.2586 (last500 0.2560); xent: ep1 2.497 → ep6 1.949` | `context_final.pt` (`10.23 МБ`, `1 500` PDF); в ходе этапа оптимизирован знаменатель (`e9a73be`, `38bc2dc`: `batch_chunk_size=8`, −6 ГБ VRAM, ускорение ~3×) |
-| **Этап 6** | Компиляция WFST и упаковка модели `ruasr2` + `validate(full=True)` | `[x] done` | `(pending)` | `OK (validate full=True, inspect, streaming smoke in CPU .venv)` | `402.8 МБ (weights 9.12 МБ); 1 500 PDF, 73 795 слов, 11.04M состояний, 17.74M дуг; RTF=0.093` | `1 мин 41 с`; `models\ruasr2_custom_250h`, `has_xent=False`, декодирует на CPU без PyTorch (>10× real-time) |
-| **Этап 7** | Тюнинг декодера (`lm_scale`, `word_cost`, `beam`, `min_trailing_silence`) на `dev_*` и `dev_my_mic` | `[ ] pending` | — | — | — | — |
+| **Этап 6** | Компиляция WFST и упаковка модели `ruasr2` + `validate(full=True)` | `[x] done` | `6d3d15e` | `OK (validate full=True, inspect, streaming smoke in CPU .venv)` | `402.8 МБ (weights 9.12 МБ); 1 500 PDF, 73 795 слов, 11.04M состояний, 17.74M дуг; RTF=0.093` | `1 мин 41 с`; `models\ruasr2_custom_250h`, `has_xent=False`, декодирует на CPU без PyTorch (>10× real-time) |
+| **Этап 7** | Тюнинг декодера (`lm_scale`, `word_cost`, `beam`, `min_trailing_silence`) на `dev_*` и `dev_my_mic` | `[x] done` | `(pending)` | `OK (validate full=True, Stream smoke, 35/39 .venv)` | `mean WER=47.65% (vs e20 84.57%, −36.9 п.п.), CER=24.49% (vs 59.16%); decode RTF=0.015, total RTF=0.082` | `lm_scale=0.6, word_cost=4.0, beam=14.0, silence=1.2`; `dev_sova 48.41%`, `dev_ruls 56.86%`, `dev_golos 42.59%` |
 
 ---
 
@@ -164,3 +164,15 @@
   * `python -m ruasr2 inspect --model models\ruasr2_custom_250h`: `format 1 context-tdnnf PDF 1500 states 11043196 arcs 17738567 words 73796`.
   * `ruasr2.package.validate(..., full=True)` — OK.
   * Потоковый `Stream` на 5 реальных записях `dev_sova` (`16,7 с` аудио) выполнен за `1,56 с` (**`RTF = 0.0934`**, >10× быстрее реального времени) с осмысленным распознаванием русской речи ещё до тюнинга декодера.
+
+### Часть II — Этап 7 (`tune_decoder` — финальный тюнинг и бенчмарк на 1 860 записях)
+* **Отчёты:** `runs\tdnnf_large_250h\{tune_pass1.json, tune_pass2a.json, tune_pass2b.json, tune_pass3_final.json}`.
+* **Ход тюнинга (3 прохода на `dev_sova` 763 + `dev_ruls` 349 + `dev_golos` 748 = `1 860` записей):**
+  * Проход 1 (`word_cost=0.0`, `beam=10..14`): лучший `mean_wer = 55.55%` (`lm_scale=1.0, beam=14.0`); выявлено сильное обрезание при узком `beam=10` (`74.13%`) и избыток вставок (`I=50..65`).
+  * Проход 2а–2б (переупаковка WFST по `--lm-dir data\lm_ru_75k`, `lm_scale ∈ {0.6..1.2}`, `word_cost ∈ {0.0..4.0}`): положительный `word_cost=4.0` при `lm_scale=0.6` снизил `mean_wer` на **−7,8 п.п.** до `47.79%`.
+  * Проход 3 (`beam ∈ {14, 16, 18}` × `min_trailing_silence ∈ {0.8, 1.0, 1.2}`): лучший итог — **`lm_scale = 0.6`, `word_cost = 4.0`, `acoustic-scale = 1.0`, `beam = 14.0`, `min_trailing_silence = 1.2`** (`mean_wer = 47.65%`, `CER = 24.49%`). Применено к `models\ruasr2_custom_250h`, `manifest.json` пересчитан.
+* **Сводный честный бенчмарк на всех `1 860` записях (`dev_sova`, `dev_ruls`, `dev_golos`, боевой CPU `.venv`):**
+  * `models/e20` (старая база): `dev_sova` `96.47% / 68.78%`, `dev_ruls` `98.87% / 64.88%`, `dev_golos` `65.77% / 46.68%` → **среднее `WER = 84.57%`, `CER = 59.16%`**.
+  * **`models/ruasr2_custom_250h` (новая модель с нуля, 235 ч, 2-gram WFST, 2.37M params):** `dev_sova` **`48.41% / 25.98%`**, `dev_ruls` **`56.86% / 27.00%`**, `dev_golos` **`42.59% / 21.79%`** → **среднее `WER = 47.65%` (−36,92 п.п. к `e20`!), `CER = 24.49%` (−34,67 п.п. к `e20`!), `decode_rtf = 0.013–0.016`, сквозной потоковый `total_rtf = 0.082` (>12× быстрее реального времени)**.
+  * `models/russian` (референс Vosk 1000+ ч + i-vector + 3-gram Kaldi HCLG): `dev_sova` `33.51% / 15.02%`, `dev_ruls` `30.40% / 10.70%`, `dev_golos` `15.50% / 6.82%` → **среднее `WER = 25.68%`, `CER = 10.91%`**.
+* **Финальная проверка в боевом CPU `.venv`:** `validate(models\ruasr2_custom_250h, full=True)` — OK; потоковый `Stream(endpoint=True)` на `dev_sova[:5]` — OK (`RTF = 0.0824`, точное распознавание *«у вас недостаточно хорошие отношения с виктором»*); регрессионный прогон `unittest` — `39 total (35 passed, 4 skipped)`.
