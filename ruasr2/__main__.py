@@ -53,6 +53,22 @@ def run():
     p = sub.add_parser("train")
     p.add_argument("--config", required=True)
     p.add_argument("--resume", action="store_true")
+    p = sub.add_parser(
+        "repack-graph",
+        help="rebuild lexicon, bigram LM and WFST for an existing TDNN-F bundle",
+    )
+    p.add_argument("--model", required=True, help="source model bundle directory")
+    p.add_argument("--out", required=True, help="target model bundle directory")
+    p.add_argument("--lm-text", required=True, help="plain text corpus (one sentence per line)")
+    p.add_argument("--lexicon", default=None, help="optional pronunciation lexicon file")
+    p.add_argument("--max-vocab", type=int, default=75000)
+    p.add_argument("--min-bigram-count", type=int, default=2)
+    p.add_argument("--discount", type=float, default=0.75)
+    p.add_argument("--lm-scale", type=float, default=None)
+    p.add_argument("--word-cost", type=float, default=None)
+    p.add_argument("--beam", type=float, default=None)
+    p.add_argument("--max-active", type=int, default=None)
+    p.add_argument("--max-variants", type=int, default=2)
     for cmd in ("recognize", "live", "evaluate", "inspect"):
         p = sub.add_parser(cmd)
         p.add_argument(
@@ -96,6 +112,42 @@ def run():
         from .train import train
 
         train(args.config, args.resume)
+        return
+    if args.cmd == "repack-graph":
+        from .graph import repack_graph
+
+        decoder_override = {}
+        if args.lm_scale is not None:
+            decoder_override["lm_scale"] = args.lm_scale
+        if args.word_cost is not None:
+            decoder_override["word_cost"] = args.word_cost
+        if args.beam is not None:
+            decoder_override["beam"] = args.beam
+        if args.max_active is not None:
+            decoder_override["max_active"] = args.max_active
+        stats = repack_graph(
+            model_dir=args.model,
+            out_dir=args.out,
+            lm_text=args.lm_text,
+            lexicon_path=args.lexicon,
+            max_vocab=args.max_vocab,
+            min_bigram_count=args.min_bigram_count,
+            discount=args.discount,
+            decoder=decoder_override or None,
+            max_variants=args.max_variants,
+        )
+        print(
+            "repacked",
+            stats["family"],
+            "words",
+            stats["words"],
+            "sentences",
+            stats["sentences"],
+            "states",
+            stats["states"],
+            "arcs",
+            stats["arcs"],
+        )
         return
     if args.cmd == "inspect":
         m = Model(args.model)

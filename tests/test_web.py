@@ -140,6 +140,96 @@ class TestModelRegistry(unittest.TestCase):
             self.assertEqual([m.id for m in reg2.list_models()], ["fake:test"])
 
 
+class TestIdlePreRollVad(unittest.TestCase):
+    def test_idle_preroll_passes_unmodified_pcm_and_closes_on_final(self) -> None:
+        import numpy as np
+        from web.adapters import _Ruasr2Session
+
+        class _MockStream:
+            def __init__(self) -> None:
+                self.received: List[bytes] = []
+                self.frames = 0
+                self.reset_calls = 0
+                self.next_finals: List[str] = []
+                self.next_partial = ""
+
+            def accept(self, data: bytes) -> List[str]:
+                self.received.append(data)
+                if self.next_finals:
+                    self.frames = 0
+                else:
+                    self.frames += len(data) // 2
+                return list(self.next_finals)
+
+            def partial(self) -> str:
+                return self.next_partial
+
+            def flush(self) -> str:
+                self.frames = 0
+                return ""
+
+            def reset(self) -> None:
+                self.frames = 0
+                self.reset_calls += 1
+
+        stream = _MockStream()
+        sess = _Ruasr2Session(stream, idle_vad=True)
+        quiet = (np.ones(1600, dtype="<i2") * 12).tobytes()
+        loud = (np.sin(np.linspace(0, 40, 1600)) * 9000).astype("<i2").tobytes()
+
+        # В простое стрим не вызывается, накапливается pre-roll 300 мс (4800 сэмплов = 3 чанка).
+        for _ in range(5):
+            self.assertEqual(sess.accept_pcm16(quiet), ([], ""))
+        self.assertEqual(len(stream.received), 0)
+
+        # Появление речи открывает гейт и отдаёт ровно 300 мс pre-roll + речевой чанк без изменений.
+        stream.next_partial = "привет"
+        self.assertEqual(sess.accept_pcm16(loud), ([], "привет"))
+        self.assertEqual(len(stream.received), 1)
+        self.assertEqual(len(stream.received[0]), 4800 * 2 + len(loud))
+        self.assertEqual(stream.received[0][: 4800 * 2], quiet * 3)
+        self.assertEqual(stream.received[0][4800 * 2 :], loud)
+
+        # После финала при пустом стриме гейт закрывается обратно.
+        stream.next_finals = ["привет"]
+        stream.next_partial = ""
+        stream.frames = 0
+        finals, partial = sess.accept_pcm16(quiet)
+        self.assertEqual((finals, partial), (["привет"], ""))
+        self.assertIsNotNone(sess._vad)
+        self.assertFalse(sess._vad.is_open)
+
+        # Короткий хлопок без текста закрывается по hangover-таймауту и сбрасывает Stream.
+        stream.next_finals = []
+        stream.next_partial = ""
+        sess.accept_pcm16(loud)
+        self.assertTrue(sess._vad.is_open)
+        self.assertGreater(stream.frames, 0)
+        for _ in range(12):
+            sess.accept_pcm16(quiet)
+        self.assertFalse(sess._vad.is_open)
+        self.assertEqual(stream.reset_calls, 1)
+
+    def test_env_flag_enables_idle_vad(self) -> None:
+        import os
+        from unittest.mock import patch
+        from web.adapters import _Ruasr2Session
+
+        class _Dummy:
+            frames = 0
+            def accept(self, data): return []
+            def partial(self): return ""
+            def flush(self): return ""
+            def reset(self): pass
+
+        with patch.dict(os.environ, {"ASR_IDLE_VAD": "1"}):
+            s_on = _Ruasr2Session(_Dummy())
+            self.assertIsNotNone(s_on._vad)
+        with patch.dict(os.environ, {"ASR_IDLE_VAD": "0"}):
+            s_off = _Ruasr2Session(_Dummy())
+            self.assertIsNone(s_off._vad)
+
+
 @unittest.skipUnless(HAS_FASTAPI, "fastapi/httpx не установлены в текущем окружении")
 class TestWebServer(unittest.TestCase):
     def test_http_and_websocket_flow(self) -> None:

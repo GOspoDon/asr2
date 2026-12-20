@@ -1,0 +1,84 @@
+{
+  "run_dir": "../../runs/tdnnf_large_60h",
+  "device": "auto",
+  "seed": 42,
+  "max_variants": 2,
+  "phone_lm_smoothing": 1.0,
+  "data": {
+    "train_dir": "../../data/corpus_60h/train",
+    "lexicon": "../../data/lm_ru_75k/lexicon_variants.txt"
+  },
+  "augment": {
+    "enabled": true,
+    "rirs_noises_dir": "../../data/corpus_60h/augment_rirs_noises",
+    "speed_factors": [0.9, 1.0, 1.1],
+    "rir_prob": 0.35,
+    "noise_prob": 0.5,
+    "snr_db_range": [10.0, 25.0],
+    "gain_db_range": [-12.0, 6.0],
+    "spec_augment": true
+  },
+  "model": {
+    "profile": "large",
+    "width": 512,
+    "rank": 96,
+    "bypass_scale": 0.75,
+    "prefinal_dim": 192
+  },
+  "mono": {
+    "profile": "mono",
+    "max_hours": 15.0,
+    "epochs": 4,
+    "batch_size": 32,
+    "lr": 0.001,
+    "min_lr": 0.0002,
+    "weight_decay": 0.0001,
+    "clip_norm": 5.0,
+    "anchor_width": 1.5,
+    "realign_from": 2,
+    "augment": false,
+    "checkpoint_batches": 100
+  },
+  "align_clean": {
+    "anchor_width": 1.5,
+    "drop_fraction": 0.015
+  },
+  "tree": {
+    "max_pdfs": 1200,
+    "min_frames": 400,
+    "min_gain": 0.0,
+    "variance_floor": 0.0001
+  },
+  "context_ce": {
+    "epochs": 2,
+    "batch_size": 32,
+    "lr": 0.001,
+    "min_lr": 0.0002,
+    "weight_decay": 0.0001,
+    "clip_norm": 5.0,
+    "anchor_width": 1.5,
+    "realign_from": 2,
+    "augment": true,
+    "warmup_steps": 50,
+    "checkpoint_batches": 100
+  },
+  "calib_bn": {
+    "max_utterances": 1500,
+    "batch_size": 32
+  },
+  "context_lfmmi": {
+    "epochs": 6,
+    "batch_size": 16,
+    "lr": 0.0003,
+    "min_lr": 0.00003,
+    "weight_decay": 0.0001,
+    "clip_norm": 5.0,
+    "xent_weight": 0.1,
+    "l2_regularize": 0.00005,
+    "l2_mode": "sum",
+    "num_workers": 8,
+    "augment": true,
+    "warmup_steps": 100,
+    "checkpoint_batches": 100
+  }
+}

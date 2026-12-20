@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Живая диктовка — ASR</title>
-  <link rel="stylesheet" href="/static/styles.css?v=3" />
+  <link rel="stylesheet" href="/static/styles.css?v=4" />
 </head>
 <body>
   <main class="app">
@@ -52,6 +52,13 @@
           <span id="recordBtnLabel">Начать диктовку</span>
         </button>
 
+        <div class="mic-options">
+          <label class="checkbox-label" for="rawMicToggle" title="Отключает встроенный шумодав, АРУ и эхоподавление браузера WebRTC (полезно для сохранения глухих согласных)">
+            <input id="rawMicToggle" type="checkbox" />
+            <span>Сырой микрофон (без шумодава и АРУ браузера)</span>
+          </label>
+        </div>
+
         <div class="meter-wrap" aria-label="Уровень микрофона">
           <div id="levelBar" class="meter-bar"></div>
         </div>
@@ -73,6 +80,6 @@
     </section>
   </main>
 
-  <script src="/static/app.js?v=2"></script>
+  <script src="/static/app.js?v=3"></script>
 </body>
 </html>
