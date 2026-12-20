@@ -1,8 +1,8 @@
 # Статус пайплайна обучения и улучшения `ruasr2`
 
 > **Рабочая ветка:** `feat/tdnnf-training-pipeline`
-> **Текущий активный этап:** `Часть II, Этап 5в завершён — ожидание запуска Этапа 6 (compile_bundle)`
-> **Режим:** Часть II — пошаговый запуск обучения (`runs\tdnnf_large_250h`)
+> **Текущий активный этап:** `Часть II, Этап 6 завершён — ожидание запуска Этапа 7 (tune_decoder)`
+> **Режим:** Часть II — пошаговый запуск обучения (`models\ruasr2_custom_250h`)
 
 ---
 
@@ -31,8 +31,8 @@
 | **Этап 4** | Построение дерева трифонов `tree.json` (`1400–1600` PDF) | `[x] done` | `d87ff16` | `OK (pdf_parents + 83 248 contexts verified in .venv)` | `pdf_count=1500 (1500/1500 reachable), sil=[0], median=25/phone` | `19 с`; `467.2 КБ`, `max_pdfs=1500, min_frames=800`, топ-гласные `a:300, e:119, i:84, o:78, u:64` |
 | **Этап 5а** | Контекстная TDNN-F — прогрев CE (2 эпохи) | `[x] done` | `a48ae50` | `OK (9 860 steps, 0 NaN, weights finite)` | `loss: 8.59 → ep1 6.45 → ep2 3.265 (last 500: 3.048, main 2.770, min 2.403)` | `~2 ч` на RTX 5080; `2 372 316` параметров, `1 500` PDF, `157 748` записей, аугментации активны |
 | **Этап 5б** | Калибровка `BatchNorm` по чистой речи (`calib_bn`) | `[x] done` | `a48ae50` | `OK (14 BN layers calibrated, 0 weight diffs, finite)` | `running_var ∈ [0.137, 684.0]`; `prefinal_bn2.mean == 0.00000` (точный ноль после `prefinal_bn1`) | `~1 мин`; послойный Chan/Welford по `2 000` чистых записей (`63` батча) |
-| **Этап 5в** | Обучение Chain LF-MMI + `0.1 * xent` (6 эпох GPU) | `[x] done` | `(pending)` | `OK (59 160 steps, 0 NaN, frozen BN diff=0.0, finite)` | `lfmmi: ep1 0.3824 → ep6 0.2586 (last500 0.2560); xent: ep1 2.497 → ep6 1.949` | `context_final.pt` (`10.23 МБ`, `1 500` PDF); в ходе этапа оптимизирован знаменатель (`e9a73be`, `38bc2dc`: `batch_chunk_size=8`, −6 ГБ VRAM, ускорение ~3×) |
-| **Этап 6** | Компиляция WFST и упаковка модели `ruasr2` + `validate(full=True)` | `[ ] pending` | — | — | — | — |
+| **Этап 5в** | Обучение Chain LF-MMI + `0.1 * xent` (6 эпох GPU) | `[x] done` | `bb9c128` | `OK (59 160 steps, 0 NaN, frozen BN diff=0.0, finite)` | `lfmmi: ep1 0.3824 → ep6 0.2586 (last500 0.2560); xent: ep1 2.497 → ep6 1.949` | `context_final.pt` (`10.23 МБ`, `1 500` PDF); в ходе этапа оптимизирован знаменатель (`e9a73be`, `38bc2dc`: `batch_chunk_size=8`, −6 ГБ VRAM, ускорение ~3×) |
+| **Этап 6** | Компиляция WFST и упаковка модели `ruasr2` + `validate(full=True)` | `[x] done` | `(pending)` | `OK (validate full=True, inspect, streaming smoke in CPU .venv)` | `402.8 МБ (weights 9.12 МБ); 1 500 PDF, 73 795 слов, 11.04M состояний, 17.74M дуг; RTF=0.093` | `1 мин 41 с`; `models\ruasr2_custom_250h`, `has_xent=False`, декодирует на CPU без PyTorch (>10× real-time) |
 | **Этап 7** | Тюнинг декодера (`lm_scale`, `word_cost`, `beam`, `min_trailing_silence`) на `dev_*` и `dev_my_mic` | `[ ] pending` | — | — | — | — |
 
 ---
@@ -156,3 +156,11 @@
   * Эпоха 5: `lfmmi = 0.2656`, `xent = 1.9785`, `grad = 0.481`
   * Эпоха 6: `lfmmi = 0.2586`, `xent = 1.9488`, `grad = 0.487` (последние 500 шагов: `lfmmi = 0.2560`, `xent = 1.9369`).
 * **Независимая проверка `context_final.pt`:** `global_step = 59 160`, `num_pdfs = 1 500`, `phones = 43`, `non_finite = 0`, `weights_updated = 40`, `frozen_bn_max_diff = 0.0` (все 14 откалиброванных BN-слоёв сохранены бит-в-бит), временный `checkpoint.pt` удалён.
+
+### Часть II — Этап 6 (`compile_bundle` — упаковка `models\ruasr2_custom_250h`)
+* **Артефакт:** `asr2\models\ruasr2_custom_250h` (`402,83 МБ`, игнорируется `.gitignore` через `/models/*`). Время сборки: `1 мин 41 с`.
+* **Состав пакета:** `weights.npz` (`9,12 МБ`, `66` тензоров, `2 372 316` параметров, `has_xent = False`), `arcs.npy` (`270,67 МБ`), `offsets.npy` (`42,13 МБ`), `final.npy` (`42,13 МБ`), `lm.arpa` (`32,91 МБ`), `lexicon.txt` (`4,05 МБ`), `words.txt` (`1,70 МБ`), `tree.json` (`0,10 МБ`), `transition.npz`, `model.json`, `manifest.json`.
+* **Независимая проверка в боевом CPU `.venv` (без PyTorch):**
+  * `python -m ruasr2 inspect --model models\ruasr2_custom_250h`: `format 1 context-tdnnf PDF 1500 states 11043196 arcs 17738567 words 73796`.
+  * `ruasr2.package.validate(..., full=True)` — OK.
+  * Потоковый `Stream` на 5 реальных записях `dev_sova` (`16,7 с` аудио) выполнен за `1,56 с` (**`RTF = 0.0934`**, >10× быстрее реального времени) с осмысленным распознаванием русской речи ещё до тюнинга декодера.
