@@ -20,20 +20,20 @@
 | **Блок C** | Переключатель «Сырой микрофон» в `web/static/` и мягкий `idle pre-roll VAD` (`ASR_IDLE_VAD`) в `web/adapters.py` | `[x] done` | `d214134` | `29 total (28 passed, 1 skipped)` | `OK (3 замечания исправлены)` | Добавлены unit-тесты `TestIdlePreRollVad` в `tests/test_web.py` |
 | **Блок D** | Автотесты паритета и регрессии (`tests/test_pipeline.py`) и полный прогон `unittest` | `[x] done` | `dcff4b0` | `39 total (35 passed, 4 skipped)` | `OK (2 замечания исправлены)` | 3 PyTorch-теста и 1 FastAPI-тест корректно скипаются в CPU `.venv`; все инварианты Раздела 1 подтверждены |
 
-### Часть II — Пошаговый запуск обучения (выполняется пользователем отдельно)
+### Часть II — Результаты обучения и верификации (`250h`)
 
 | Этап | Описание | Статус | Коммит | Проверка / ревью | Метрики (WER / CER / RTF / loss) | Заметки |
 |---|---|---|---|---|---|---|
-| **Этап 0** | Установка `.venv-train` + прогон автотестов паритета с CUDA | `[x] done` | `3216904` | `OK (38/39 passed, 1 skipped — fastapi)` | `MFCC CPU 5.3e-5 / CUDA 7.6e-5; TDNNF CPU 6.9e-5 / CUDA 8.4e-5; LF-MMI < 1e-5` | `PyTorch 2.11.0+cu128`, `NVIDIA GeForce RTX 5080 (16 ГБ VRAM)`, Python `3.13.17` |
+| **Этап 0** | Установка `.venv-train` + прогон автотестов паритета с CUDA | `[x] done` | `3216904` | `OK (38/39 passed, 1 skipped — fastapi)` | `MFCC CPU 5.3e-5 / CUDA 7.6e-5; TDNNF CPU 6.9e-5 / CUDA 8.4e-5; LF-MMI < 1e-5` | `Python 3.13.17`, `PyTorch 2.11.0+cu128`, CUDA GPU `16 ГБ VRAM` |
 | **Этап 1** | Сборка аудиокорпуса (`250h` / `120h` / `60h`) в FLAC + `SLR28 RIRS_NOISES` | `[x] done` | `5538322` | `OK (zero dev/train leak, FLAC & SLR28 verified)` | `train: 160 151 utts (238.54 ч); dev_all: 1 860 utts (2.21 ч); всего 240.75 ч` | `asr2\data\corpus_250h` (~15.7 ГБ на диске); `60 000` RIR + `1 260` шумов; отсеяно `59 348` записей (`304` утечки) |
 | **Этап 2** | Сборка текстового корпуса, словаря `75k` с вариантами произношения и `lm.arpa` | `[x] done` | `992d8a8` | `OK (42/42 phones, ARPA valid, 0 empty prons)` | `vocab=73 795 (114 174 vars), 783 455 bigrams; OOV dev_sova=4.65%, dev_all=8.88% (vs 37.74% e20)` | `asr2\data\lm_ru_75k` (`1 686 504` предложений: `train ×5` + `Tatoeba` + `UD Taiga`) |
-| **Этап 3** | Монофонное обучение (30 ч) + акустический Data Cleaning (`align_clean`, отсев 1,5% брака) | `[x] done` | `9e7f414` | `OK (0 errors, finite stats, 38/39 .venv-train, 35/39 .venv)` | `mono CE: 5.16 → ep1 3.33 → ep4 1.725; kept 157 748 / 160 150 (~235.69 ч); 12 811 triphone contexts` | `34 мин 17 с` на RTX 5080; `ll_threshold=-3.10802`, отсев `2 402` (1,5%) |
+| **Этап 3** | Монофонное обучение (30 ч) + акустический Data Cleaning (`align_clean`, отсев 1,5% брака) | `[x] done` | `9e7f414` | `OK (0 errors, finite stats, 38/39 .venv-train, 35/39 .venv)` | `mono CE: 5.16 → ep1 3.33 → ep4 1.725; kept 157 748 / 160 150 (~235.69 ч); 12 811 triphone contexts` | `~34 мин`; `ll_threshold=-3.10802`, отсев `2 402` (1,5%) |
 | **Этап 4** | Построение дерева трифонов `tree.json` (`1400–1600` PDF) | `[x] done` | `d87ff16` | `OK (pdf_parents + 83 248 contexts verified in .venv)` | `pdf_count=1500 (1500/1500 reachable), sil=[0], median=25/phone` | `19 с`; `467.2 КБ`, `max_pdfs=1500, min_frames=800`, топ-гласные `a:300, e:119, i:84, o:78, u:64` |
-| **Этап 5а** | Контекстная TDNN-F — прогрев CE (2 эпохи) | `[x] done` | `a48ae50` | `OK (9 860 steps, 0 NaN, weights finite)` | `loss: 8.59 → ep1 6.45 → ep2 3.265 (last 500: 3.048, main 2.770, min 2.403)` | `~2 ч` на RTX 5080; `2 372 316` параметров, `1 500` PDF, `157 748` записей, аугментации активны |
+| **Этап 5а** | Контекстная TDNN-F — прогрев CE (2 эпохи) | `[x] done` | `a48ae50` | `OK (9 860 steps, 0 NaN, weights finite)` | `loss: 8.59 → ep1 6.45 → ep2 3.265 (last 500: 3.048, main 2.770, min 2.403)` | `~2 ч`; `2 372 316` параметров, `1 500` PDF, `157 748` записей, аугментации активны |
 | **Этап 5б** | Калибровка `BatchNorm` по чистой речи (`calib_bn`) | `[x] done` | `a48ae50` | `OK (14 BN layers calibrated, 0 weight diffs, finite)` | `running_var ∈ [0.137, 684.0]`; `prefinal_bn2.mean == 0.00000` (точный ноль после `prefinal_bn1`) | `~1 мин`; послойный Chan/Welford по `2 000` чистых записей (`63` батча) |
-| **Этап 5в** | Обучение Chain LF-MMI + `0.1 * xent` (6 эпох GPU) | `[x] done` | `bb9c128` | `OK (59 160 steps, 0 NaN, frozen BN diff=0.0, finite)` | `lfmmi: ep1 0.3824 → ep6 0.2586 (last500 0.2560); xent: ep1 2.497 → ep6 1.949` | `context_final.pt` (`10.23 МБ`, `1 500` PDF); в ходе этапа оптимизирован знаменатель (`e9a73be`, `38bc2dc`: `batch_chunk_size=8`, −6 ГБ VRAM, ускорение ~3×) |
+| **Этап 5в** | Обучение Chain LF-MMI + `0.1 * xent` (6 эпох GPU) | `[x] done` | `bb9c128` | `OK (59 160 steps, 0 NaN, frozen BN diff=0.0, finite)` | `lfmmi: ep1 0.3824 → ep6 0.2586 (last500 0.2560); xent: ep1 2.497 → ep6 1.949` | `context_final.pt` (`10.23 МБ`, `1 500` PDF); оптимизация знаменателя (`e9a73be`, `38bc2dc`: `batch_chunk_size=8`, −6 ГБ VRAM, ускорение ~3×) |
 | **Этап 6** | Компиляция WFST и упаковка модели `ruasr2` + `validate(full=True)` | `[x] done` | `6d3d15e` | `OK (validate full=True, inspect, streaming smoke in CPU .venv)` | `402.8 МБ (weights 9.12 МБ); 1 500 PDF, 73 795 слов, 11.04M состояний, 17.74M дуг; RTF=0.093` | `1 мин 41 с`; `models\ruasr2_custom_250h`, `has_xent=False`, декодирует на CPU без PyTorch (>10× real-time) |
-| **Этап 7** | Тюнинг декодера (`lm_scale`, `word_cost`, `beam`, `min_trailing_silence`) на `dev_*` и `dev_my_mic` | `[x] done` | `(pending)` | `OK (validate full=True, Stream smoke, 35/39 .venv)` | `mean WER=47.65% (vs e20 84.57%, −36.9 п.п.), CER=24.49% (vs 59.16%); decode RTF=0.015, total RTF=0.082` | `lm_scale=0.6, word_cost=4.0, beam=14.0, silence=1.2`; `dev_sova 48.41%`, `dev_ruls 56.86%`, `dev_golos 42.59%` |
+| **Этап 7** | Тюнинг декодера (`lm_scale`, `word_cost`, `beam`, `min_trailing_silence`) на `dev_*` | `[x] done` | `a0a67a7` | `OK (validate full=True, Stream smoke, 35/39 .venv)` | `mean WER=47.65% (vs e20 84.57%, −36.9 п.п.), CER=24.49% (vs 59.16%); decode RTF=0.015, total RTF=0.082` | `lm_scale=0.6, word_cost=4.0, beam=14.0, silence=1.2`; `dev_sova 48.41%`, `dev_ruls 56.86%`, `dev_golos 42.59%` |
 
 ---
 
@@ -98,14 +98,14 @@
   2. В `test_augmenter_specaugment_and_tree_stats` вход для `apply_spec_augment` заменён с константы `1.0` на случайный нормальный сигнал с проверкой реального маскирования валидной части без заполнения нулями паддинга.
 
 ### Часть II — Этап 0 (окружение `.venv-train` и паритет CUDA)
-* **Среда:** `Python 3.13.17`, `PyTorch 2.11.0+cu128`, `datasets 5.2.0`, GPU `NVIDIA GeForce RTX 5080` (`16303 MiB`, драйвер `621.01`, `CUDA available: True`).
+* **Среда:** `Python 3.13.17`, `PyTorch 2.11.0+cu128`, `datasets 5.2.0`, CUDA GPU `16 ГБ VRAM` (`CUDA available: True`).
 * **Найдено и исправлено:**
   1. В `setup_train_env.cmd` уточнён выбор интерпретатора `(3, 13) <= version < (3, 15)` с поиском `py -3.13`, `%LOCALAPPDATA%\Programs\Python\Python313\python.exe` и `.venv\pyvenv.cfg`, чтобы исключить попадание системного Python `3.15.1` (без колёс PyTorch `cu128`).
   2. В `tests/test_pipeline.py` в `_synthetic_speech` добавлен детерминированный реалистичный микрофонный фон (`-46 dBFS`), устраняющий 9-порядковый динамический диапазон пустых FFT-бинов в `float32`, а в `TestTorchNumericalParity` добавлены явные проверки на CUDA GPU (`TorchPoveyMFCC` и `ChainLFMMICriterion`).
 * **Итог тестов:** `.venv-train` — `39 total (38 passed, 1 skipped)` за 18.2 с; боевой `.venv` — `39 total (35 passed, 4 skipped)`.
 
 ### Часть II — Этап 1 (аудиокорпус `250h` FLAC + `SLR28 RIRS_NOISES`)
-* **Каталог:** `asr2\data\corpus_250h` (занято ~15,7 ГБ, свободно 193,6 ГБ на `C:\`; архив `rirs_noises.zip` удалён). Время сборки: `1 ч 26 мин 30 с`.
+* **Каталог:** `asr2\data\corpus_250h` (~15,7 ГБ на диске; временный архив `rirs_noises.zip` удалён). Время сборки: `1 ч 26 мин 30 с`.
 * **Изменение источников (ADR-008):** `SberDevices/Golos` не имеет Parquet-файлов под `datasets 5.2.0` (`EmptyDatasetError`), а `govnejri/golos_mfa_punctuation` отклонён из-за порчи `й → и`; использованы проверенные Parquet-корпуса `bond005/*` (`sova_rudevices`, `rulibrispeech`, `sberdevices_golos_10h_crowd`, `sberdevices_golos_100h_farfield`, `taiga_speech`).
 * **Состав корпуса:**
   * `train`: `160 151` записей (`238,54 ч`): `rulibrispeech` `92,79 ч` (`54 472`), `sova_rudevices` `79,57 ч` (`78 168`), `taiga_speech` `55,00 ч` (`18 154`), `golos_crowd` `8,44 ч` (`7 502`), `golos_farfield` `2,73 ч` (`1 855`).
@@ -121,7 +121,7 @@
 * **Метрики и проверка:** `73 795` слов (`114 174` вариантов произношения), `1 686 504` предложений, `783 455` биграмм (`min_bigram_count=2`), 42/42 речевые фонемы. OOV на `dev_*` (vs `models/e20`): `dev_sova` **4,65%** (vs 34,70%), `dev_ruls` **13,33%** (vs 54,28%), `dev_golos` **9,70%** (vs 19,87%), общий `dev_all` **8,88%** (vs 37,74%).
 
 ### Часть II — Этап 3 (монофонное обучение `mono` + акустический Data Cleaning `align_clean`)
-* **Каталог артефактов:** `asr2\runs\tdnnf_large_250h` (`phones.json`, `mono/mono_final.pt`, `mono/metrics.jsonl`, `clean_train/{wav.scp,text}`, `clean_report.json`, `triphone_stats.npz`). Время выполнения на RTX 5080: `34 мин 17 с`.
+* **Каталог артефактов:** `asr2\runs\tdnnf_large_250h` (`phones.json`, `mono/mono_final.pt`, `mono/metrics.jsonl`, `clean_train/{wav.scp,text}`, `clean_report.json`, `triphone_stats.npz`). Время выполнения: `34 мин 17 с`.
 * **Найдено и исправлено в ходе этапа:**
   1. На первом запуске выявлена 1 запись в `train/text` с одиночным непроизносимым токеном `ь` (`ValueError: missing pronunciation for word: ь`). В `training/train_pipeline.py` (`_load_kaldi_items`) добавлен пропуск транскриптов с непроизносимыми токенами (`not g2p_variants(w, max_variants=1)`), а в `training/build_audio_corpus.py` (`clean_russian_text`) добавлена проверка `bool(g2p_word(tok))` для будущих сборок корпуса.
 * **Метрики и независимая проверка:**
@@ -138,7 +138,7 @@
   * Распределение PDF по 42 речевым фонемам: `min = 1` (`hj`), `median = 25`, `max = 300` (`a: 300`, `e: 119`, `i: 84`, `o: 78`, `u: 64`).
 
 ### Часть II — Этапы 5а–5б (`context_ce` + `calib_bn`)
-* **Артефакты:** `asr2\runs\tdnnf_large_250h\context_ce\context_ce_final.pt`, `context_ce\metrics.jsonl` (`9 860` шагов), `context_bn_calib.pt`. Общее время выполнения на RTX 5080: `2 ч 01 мин 06 с`.
+* **Артефакты:** `asr2\runs\tdnnf_large_250h\context_ce\context_ce_final.pt`, `context_ce\metrics.jsonl` (`9 860` шагов), `context_bn_calib.pt`. Общее время выполнения: `2 ч 01 мин 06 с`.
 * **Метрики и независимая проверка:**
   * `context_ce`: `157 748` записей, `1 500` PDF, `2 372 316` экспортируемых параметров, аугментации (`speed + RIR + noise + SpecAugment`), `any_nan = False`, `max_grad_norm = 8.15`.
     * Эпоха 1 (`refine=False`): средний `loss = 6.4522` (`loss_main = 5.8648`).
@@ -147,7 +147,7 @@
 
 ### Часть II — Этап 5в (`context_lfmmi` — 6 эпох Chain LF-MMI + `0.1 * xent`)
 * **Артефакты:** `asr2\runs\tdnnf_large_250h\context_final.pt` (`10,23 МБ`), `context_lfmmi\metrics.jsonl` (`59 160` уникальных шагов).
-* **Оптимизация в ходе этапа (`e9a73be`, `38bc2dc`):** выявлен своп WDDM через PCIe при `free VRAM = 100 МиБ` (падение скорости до `3.16 с/шаг`). В `training/torch_lfmmi.py` (`DenominatorGraphTorch.forward_backward`) убрана пред-аллокация `emit` и добавлена обработка батча микро-чанками (`batch_chunk_size = 8`) с сортировкой по длине — математически бит-в-бит идентично (`max_z_diff = 0.0`, `max_post_diff = 1.30e-14`), VRAM снизилась до `~10–12 ГБ` (`3.6–6 ГБ` свободно), скорость выросла до `0.89–1.02 с/шаг`, температура RTX 5080 держалась на `48–55 °C` при `0%` кулеров.
+* **Оптимизация в ходе этапа (`e9a73be`, `38bc2dc`):** на GPU `16 ГБ VRAM` выявлен своп WDDM через PCIe при нехватке свободной памяти (падение скорости до `3.16 с/шаг`). В `training/torch_lfmmi.py` (`DenominatorGraphTorch.forward_backward`) убрана пред-аллокация `emit` и добавлена обработка батча микро-чанками (`batch_chunk_size = 8`) с сортировкой по длине — математически бит-в-бит идентично (`max_z_diff = 0.0`, `max_post_diff = 1.30e-14`), VRAM снизилась до `~10–12 ГБ`, скорость выросла до `0.89–1.02 с/шаг`.
 * **Кривая сходимости (монотонно по эпохам, `any_nan = False`):**
   * Эпоха 1: `lfmmi = 0.3824`, `xent = 2.4974`, `grad = 0.550`
   * Эпоха 2: `lfmmi = 0.3213`, `xent = 2.2290`, `grad = 0.477`
