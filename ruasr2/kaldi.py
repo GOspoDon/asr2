@@ -24,15 +24,15 @@ class Reader:
     def number(self, kind="i"):
         if not self.binary:
             return (int if kind == "i" else float)(self.token())
-        size = self.data[self.pos]
-        if size != struct.calcsize("<" + kind):
+        size = struct.calcsize("<" + kind)
+        if self.pos + size >= len(self.data) or self.data[self.pos] != size:
             raise ValueError(f"invalid scalar at {self.pos}")
         self.pos += size + 1
         return struct.unpack_from("<" + kind, self.data, self.pos - size)[0]
 
     def array(self, dtype, n):
-        if n < 0:
-            raise ValueError("negative array size")
+        if n < 0 or n * np.dtype(dtype).itemsize > len(self.data) - self.pos:
+            raise ValueError(f"invalid array size at {self.pos}")
         a = np.frombuffer(self.data, dtype, n, self.pos)
         self.pos += a.nbytes
         return a
@@ -42,8 +42,33 @@ class Reader:
             return self.array("<i4", self.number())
         return self.matrix().astype("i")
 
+    def compressed(self, token):
+        low, span = self.array("<f4", 2)
+        rows, cols = map(int, self.array("<i4", 2))
+        if min(rows, cols) < 0 or not np.isfinite([low, span]).all() or span < 0:
+            raise ValueError("invalid compressed matrix header")
+        if token != "CM":
+            dtype, limit = ("<u2", 65535) if token == "CM2" else ("u1", 255)
+            data = self.array(dtype, rows * cols).reshape(rows, cols)
+            return low + data.astype("f") * (span / np.float32(limit))
+
+        # CM stores four percentile anchors per column, then column-major codes.
+        anchors = self.array("<u2", 4 * cols).reshape(cols, 4)
+        codes = self.array("u1", rows * cols).reshape(cols, rows).T
+        if np.any(anchors[:, 1:] < anchors[:, :-1]):
+            raise ValueError("unordered column percentiles")
+        a, b, c, d = (low + anchors.astype("f") * (span / np.float32(65535))).T
+        x = codes.astype("f")
+        return np.where(
+            x <= 64, a + (b - a) * x / 64,
+            np.where(x <= 192, b + (c - b) * (x - 64) / 128,
+                     c + (d - c) * (x - 192) / 63),
+        )
+
     def matrix(self):
         t = self.token()
+        if self.binary and t in ("CM", "CM2", "CM3"):
+            return self.compressed(t)
         if t == "[":
             end = self.data.index(b"]", self.pos)
             rows = [
@@ -57,14 +82,19 @@ class Reader:
             raise ValueError(f"unsupported matrix {t}")
         dtype = "<f4" if t[0] == "F" else "<f8"
         n = self.number()
+        if n < 0:
+            raise ValueError("negative matrix dimension")
         if t[1] == "P":
+            packed = self.array(dtype, n * (n + 1) // 2)
             a = np.empty((n, n), dtype)
             i, j = np.tril_indices(n)
-            a[i, j] = a[j, i] = self.array(dtype, len(i))
+            a[i, j] = a[j, i] = packed
             return a
         if t[1] == "V":
             return self.array(dtype, n)
         k = self.number()
+        if k < 0:
+            raise ValueError("negative matrix dimension")
         return self.array(dtype, n * k).reshape(n, k)
 
 

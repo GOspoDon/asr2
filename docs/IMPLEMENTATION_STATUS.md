@@ -29,3 +29,8 @@ GMM, Chain, перенос сети и упаковка BLOCKED без Linux/Kal
 WebSocket блоками 100 мс и проверяет непустой финал. 36/36 с FastAPI,
 httpx и переменными ASR2_SMALL (каталог модели), ASR2_WAV (запись).
 Браузер и физический микрофон NOT RUN.
+
+4 TESTED частично после ae673a1. ruasr2/kaldi.py, tests/test_compressed.py.
+CM, CM2, CM3, усечённый ввод и размеры DP проверены на синтетических
+объектах по src/matrix/compressed-matrix.cc. Сравнение с copy-feats NOT RUN.
+Итог unittest discover -s tests с обеими переменными — 39/39.
