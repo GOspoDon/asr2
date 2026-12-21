@@ -49,6 +49,13 @@ def package(root):
         ]:
             (p / dst).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(root / src, p / dst)
+        if json.loads((root / "profile.json").read_text())["ivector"]:
+            src = root / "exp/extractor"
+            out = p / "ivector"
+            out.mkdir()
+            for name in ("final.ie", "final.mat", "final.dubm", "global_cmvn.stats", "online_cmvn.conf"):
+                shutil.copyfile(src / name, out / name)
+            write(out / "splice.conf", (src / "splice_opts").read_text().split())
         silence = (root / "data/lang/phones/silence.csl").read_text().strip()
         write(p / "conf/model.conf", [
             "--min-active=20", "--max-active=3000", "--beam=12", "--lattice-beam=6",
@@ -63,7 +70,11 @@ def package(root):
 
 
 def validate(root, stage):
-    for name in OUTPUT[stage].split():
+    names = OUTPUT[stage].split()
+    if stage == 2 and json.loads((root / "profile.json").read_text())["ivector"]:
+        names[0] = "data/train_sp/feats.scp"
+        names.extend(["exp/extractor/final.ie", "exp/ivectors_train/ivector_online.scp"])
+    for name in names:
         path = root / name
         if not path.is_file() or not path.stat().st_size:
             raise ValueError(f"stage {stage}: missing or empty {path}")

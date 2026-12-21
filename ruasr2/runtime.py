@@ -131,6 +131,9 @@ class Model:
             raise ValueError("invalid acoustic model or decoder parameters")
         if "ivector" in self.nodes:
             self.extractor = Extractor(p / "ivector")
+            if (self.nodes["ivector"]["dim"] != self.extractor.quad.shape[-1]
+                    or len(self.extractor.mean) != self.nodes["input"]["dim"]):
+                raise ValueError("i-vector or CMVN dimension differs from network input")
         self.manifest = {
             "version": "Kaldi",
             "family": "chain",

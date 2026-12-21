@@ -12,15 +12,46 @@ case "$1" in
   utils/validate_lang.pl "$lang"
   ;;
 2)
+  if (( IVECTOR )); then
+    utils/data/perturb_data_dir_speed_3way.sh "$train" data/train_sp
+    train=data/train_sp
+  fi
   utils/copy_data_dir.sh "$train" data/hi
-  for d in train hi; do
+  for d in "$(basename "$train")" hi; do
     conf=mfcc
     if [ "$d" = hi ]; then conf=hi; fi
     steps/make_mfcc.sh --nj 1 --cmd run.pl --mfcc-config conf/$conf.conf data/$d exp/mfcc_$d mfcc
     steps/compute_cmvn_stats.sh data/$d exp/mfcc_$d mfcc
   done
+  if (( IVECTOR )); then
+    echo '--cmn-window=600' > conf/online_cmvn.conf
+    online=steps/online/nnet2
+    if [[ -z "$SOURCE" ]]; then
+      "$online/get_pca_transform.sh" --cmd run.pl --splice-opts "--left-context=3 --right-context=3" --max-utts 10000 --subsample 2 data/hi exp/pca
+      "$online/train_diag_ubm.sh" --cmd run.pl --nj 1 --num-threads 1 --num-frames 700000 data/hi "$UBM" exp/pca exp/ubm
+      "$online/train_ivector_extractor.sh" --cmd run.pl --ivector-dim "$IVECTOR" --nj 1 --num-processes 1 --num-threads 1 data/hi exp/ubm exp/extractor
+    else
+      mkdir -p exp/extractor
+      cp -L "$SOURCE"/exp/extractor/{final.ie,final.mat,final.dubm,global_cmvn.stats,splice_opts,online_cmvn.conf} exp/extractor/
+    fi
+    utils/data/modify_speaker_info.sh --utts-per-spk-max 2 data/hi data/hi_max2
+    for split in train dev test; do
+      [[ -d data/$split ]] || continue
+      input=data/hi_max2
+      if [[ $split != train ]]; then
+        input=data/$split
+        steps/make_mfcc.sh --nj 1 --cmd run.pl --mfcc-config conf/hi.conf "$input" exp/mfcc_$split mfcc
+        steps/compute_cmvn_stats.sh "$input" exp/mfcc_$split mfcc
+      fi
+      out=exp/ivectors_$split
+      "$online/extract_ivectors_online.sh" --cmd run.pl --nj 1 "$input" exp/extractor "$out"
+      test -s "$out/ivector_period"
+      test "$(feat-to-dim scp:$out/ivector_online.scp -)" = "$IVECTOR"
+    done
+  fi
   ;;
 3)
+  if (( IVECTOR )); then train=data/train_sp; fi
   steps/train_mono.sh --nj 1 --cmd run.pl --totgauss 500 "$train" "$lang" exp/mono
   steps/align_si.sh --nj 1 --cmd run.pl "$train" "$lang" exp/mono exp/mono_ali
   steps/train_deltas.sh --cmd run.pl 200 1000 "$train" "$lang" exp/mono_ali exp/tri
@@ -30,6 +61,7 @@ case "$1" in
   steps/train_sat.sh --cmd run.pl 400 2000 "$train" "$lang" exp/lda_ali exp/sat
   ;;
 4)
+  if (( IVECTOR )); then train=data/train_sp; fi
   sat=exp/sat
   if [ -n "$SOURCE" ]; then
     cmp "$lang/phones.txt" "$SOURCE/data/lang/phones.txt"
