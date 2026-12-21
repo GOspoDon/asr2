@@ -14,15 +14,27 @@ class Resume(unittest.TestCase):
     def test_hashes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            args = Namespace(command="prepare", run=root/"run", manifest=root/"data.jsonl",
-                             profile="smoke", gpu="no", source=None, extra=None,
-                             epochs=None, dry_run=False, stage=0, stop_stage=0)
-            sf.write(root/"a.wav", .3*np.sin(np.arange(16000)), 16000)
-            args.manifest.write_text(json.dumps(dict(audio="a.wav", text="тест", speaker="s")))
+            args = Namespace(
+                command="prepare",
+                run=root / "run",
+                manifest=root / "data.jsonl",
+                profile="smoke",
+                gpu="no",
+                source=None,
+                extra=None,
+                epochs=None,
+                dry_run=False,
+                stage=0,
+                stop_stage=0,
+            )
+            sf.write(root / "a.wav", 0.3 * np.sin(np.arange(16000)), 16000)
+            args.manifest.write_text(
+                json.dumps(dict(audio="a.wav", text="тест", speaker="s"))
+            )
             run(args)
             args.command = "resume"
             run(args)
-            (args.run/"lm.txt").write_text("different")
+            (args.run / "lm.txt").write_text("different")
             with self.assertRaisesRegex(ValueError, "outputs changed"):
                 run(args)
             args.manifest.write_text("")

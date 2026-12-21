@@ -1,4 +1,5 @@
 """Adapt an OpenFST ngram v4 graph while keeping its emitting word inventory."""
+
 from collections import Counter, defaultdict
 import hashlib
 import math
@@ -39,7 +40,9 @@ def replace_graph(src, dst, text, strength):
             prev = 0
             for word in tokens:
                 if word not in ids:
-                    raise ValueError(f"line {i}: {word} needs a new pronunciation and graph rebuild")
+                    raise ValueError(
+                        f"line {i}: {word} needs a new pronunciation and graph rebuild"
+                    )
                 counts[prev][ids[word]] += 1
                 prev = ids[word]
             counts[prev][-1] += 1
@@ -80,11 +83,16 @@ def replace_graph(src, dst, text, strength):
     with dst.open("wb") as f:
         f.write(prefix)
         f.write(struct.pack("<QQQ", n, len(labels), len(final)))
-        offsets(f, [1] + [n]*n)
+        offsets(f, [1] + [n] * n)
         offsets(f, future)
         bitmap(f, np.array(mask, dtype="u1"))
-        for values, dtype in ((contexts+[0], "<i4"), (labels, "<i4"),
-                              (backoff+[0], "<f4"), (final, "<f4"), (costs+[0], "<f4")):
+        for values, dtype in (
+            (contexts + [0], "<i4"),
+            (labels, "<i4"),
+            (backoff + [0], "<f4"),
+            (final, "<f4"),
+            (costs + [0], "<f4"),
+        ):
             np.asarray(values, dtype=dtype).tofile(f)
     if ngram(dst)[1] != words:
         raise ValueError("symbol table mismatch")
@@ -100,20 +108,26 @@ def adapt(model, text, output, strength=10.0):
     if output.exists() or output.is_relative_to(model):
         raise ValueError("choose a new directory outside the source model")
     graph = Path("graph/Gr.fst")
-    if not (model/graph).is_file() or (model/"graph/HCLG.fst").exists():
-        raise ValueError("requires HCLr and Gr ngram v4; static HCLG needs graph rebuild")
+    if not (model / graph).is_file() or (model / "graph/HCLG.fst").exists():
+        raise ValueError(
+            "requires HCLr and Gr ngram v4; static HCLG needs graph rebuild"
+        )
     Model(model)
     output.parent.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
-        bundle = Path(tmp)/"bundle"
+        bundle = Path(tmp) / "bundle"
         shutil.copytree(model, bundle)
-        (bundle/graph).unlink()
-        replace_graph(model/graph, bundle/graph, text, strength)
+        (bundle / graph).unlink()
+        replace_graph(model / graph, bundle / graph, text, strength)
         for folder in ("am", "ivector", "graph"):
-            for path in (model/folder).rglob("*"):
+            for path in (model / folder).rglob("*"):
                 rel = path.relative_to(model)
-                if path.is_file() and rel != graph and checksum(path) != checksum(bundle/rel):
+                if (
+                    path.is_file()
+                    and rel != graph
+                    and checksum(path) != checksum(bundle / rel)
+                ):
                     raise ValueError(f"unexpected change: {rel}")
         Model(bundle)
         bundle.rename(output)
-    print(checksum(output/"am/final.mdl"))
+    print(checksum(output / "am/final.mdl"))

@@ -27,7 +27,7 @@ cmake -S kenlm -B kenlm/build -DCMAKE_BUILD_TYPE=Release
 cmake --build kenlm/build --target lmplz -j "$jobs"
 (cd kaldi/tools && extras/check_dependencies.sh && make -j "$jobs" OPENFST_VERSION=1.8.4)
 cd kaldi/src
-./configure --shared --mathlib=OPENBLAS --use-cuda="$cuda"
+./configure --shared --mathlib=OPENBLAS --openblas-root="${OPENBLAS_ROOT:-/usr}" --use-cuda="$cuda"
 make -j "$jobs" depend
 make -j "$jobs"
 cd "$prefix"

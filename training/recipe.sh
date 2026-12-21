@@ -35,20 +35,22 @@ case "$1" in
       cp -L "$SOURCE"/exp/extractor/{final.ie,final.mat,final.dubm,global_cmvn.stats,splice_opts,online_cmvn.conf} exp/extractor/
     fi
     utils/data/modify_speaker_info.sh --utts-per-spk-max 2 data/hi data/hi_max2
-    for split in train dev test; do
-      [[ -d data/$split ]] || continue
-      input=data/hi_max2
-      if [[ $split != train ]]; then
-        input=data/$split
-        steps/make_mfcc.sh --nj 1 --cmd run.pl --mfcc-config conf/hi.conf "$input" exp/mfcc_$split mfcc
-        steps/compute_cmvn_stats.sh "$input" exp/mfcc_$split mfcc
-      fi
+  fi
+  for split in train dev test; do
+    [[ -d data/$split ]] || continue
+    input=data/hi_max2
+    if [[ $split != train ]]; then
+      input=data/$split
+      steps/make_mfcc.sh --nj 1 --cmd run.pl --mfcc-config conf/hi.conf "$input" exp/mfcc_$split mfcc
+      steps/compute_cmvn_stats.sh "$input" exp/mfcc_$split mfcc
+    fi
+    if (( IVECTOR )); then
       out=exp/ivectors_$split
       "$online/extract_ivectors_online.sh" --cmd run.pl --nj 1 "$input" exp/extractor "$out"
       test -s "$out/ivector_period"
       test "$(feat-to-dim scp:$out/ivector_online.scp -)" = "$IVECTOR"
-    done
-  fi
+    fi
+  done
   ;;
 3)
   if (( IVECTOR )); then train=data/train_sp; fi
@@ -114,6 +116,13 @@ case "$1" in
 6)
   utils/mkgraph.sh --self-loop-scale 1.0 data/chain exp/net exp/graph
   fstconvert --fst_type=const exp/graph/HCLG.fst exp/graph/static.fst
+  for split in dev test; do
+    [[ -d data/$split ]] || continue
+    opts=()
+    if (( IVECTOR )); then opts+=(--online-ivector-dir exp/ivectors_$split); fi
+    steps/nnet3/decode.sh --cmd run.pl --nj 1 --acwt 1.0 --skip-scoring true "${opts[@]}" exp/graph data/$split exp/net/decode_$split
+    test -s exp/net/decode_$split/lat.1.gz
+  done
   ;;
 *) exit 2 ;;
 esac
