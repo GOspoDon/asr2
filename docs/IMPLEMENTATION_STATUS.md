@@ -57,3 +57,4 @@ G IMPLEMENTED частично. inspect-model на small-ru и e20 подтве�
 H TESTED для Gr.fst v4. Реальный small-ru, test_lm.py, неизменный SHA-256 final.mdl 36d67b53dc90d96ea48097f9e17e7c5937689ad76cb8bed25091317bbaf25919. ASR2 и Vosk 0.3.45 прочли новый граф и вернули одинаковые 12 слов на обучающей фразе. Статический путь KenLM/G2P/rebuild.py NOT RUN.
 I TESTED частично. 23 mel / 13 ceps проверены синтетически, допуск float32 rtol 1e-6 и atol 1e-5. На ru-0.42 проверена загрузка. Альтернативные частоты дискретизации вне 16 кГц не поддержаны.
 J IMPLEMENTED частично. scripts/parity.py и tests/test_parity.py. Формулы метрик TESTED. Внешние MFCC и компоненты nnet3 NOT RUN, вектор фиксирован на обеих сторонах. Эталонов для внутренних статистик адаптации и WFST пока нет.
+K TESTED. Два новых venv, pip check успешен. Wheel с web, python -I, реальный WAV в трёх разбиениях, HTTP, WebSocket, 44/44 теста без пропусков. Физический микрофон и браузер NOT RUN.

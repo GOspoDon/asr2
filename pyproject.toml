@@ -14,13 +14,15 @@ dynamic = ["dependencies"]
 ruasr2 = "ruasr2.__main__:main"
 
 [tool.setuptools]
-packages = ["ruasr2", "training"]
+packages = ["ruasr2", "training", "web"]
 
 [tool.setuptools.package-data]
+web = ["static/*"]
 training = ["recipe.sh", "profiles.json", "setup.sh"]
 
 [tool.setuptools.dynamic]
 dependencies = {file = ["requirements.txt"]}
 
 [project.optional-dependencies]
+web = ['fastapi>=0.115', 'uvicorn[standard]>=0.32']
 bench = ['psutil']
