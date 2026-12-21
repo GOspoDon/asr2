@@ -2,3 +2,4 @@ models/** -text
 models/**/*.npy filter=lfs diff=lfs merge=lfs -text
 models/**/*.npz filter=lfs diff=lfs merge=lfs -text
 run_web.sh text eol=lf
+training/*.sh text eol=lf

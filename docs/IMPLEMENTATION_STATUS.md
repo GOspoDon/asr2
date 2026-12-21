@@ -13,4 +13,13 @@ Linux-рецепт запускается отдельно от процесса
 Для ru-0.42 без rescoring WER 2/12, RTF 0,890 во втором запуске.
 Новый послойный численный паритет и чистая установка NOT RUN.
 
-11–21 TODO. Полный цикл Kaldi BLOCKED без Linux/Kaldi.
+11–12 TESTED частично. training/corpus.py, tests/test_recipe.py, FLAC,
+ресемплинг, дубликаты и утечки дикторов. HF и импорт Kaldi TODO.
+
+13–17 IMPLEMENTED частично. training/recipe.sh и training/__main__.py,
+см. [команды](TRAINING.md). Проверены bash -n, doctor и dry-run.
+GMM, Chain, перенос сети и упаковка BLOCKED без Linux/Kaldi.
+Обучение i-vector и рабочие профили TODO.
+
+18–21 IN PROGRESS. После b1fd1e6 с ASR2_SMALL прошло 33 из 34,
+пропущен Web API. Обучение и замеры качества новой модели NOT RUN.
