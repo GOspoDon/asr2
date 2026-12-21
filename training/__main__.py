@@ -116,10 +116,12 @@ def run(args):
     if args.command == "resume":
         config = json.loads(state.read_text(encoding="utf8"))
     else:
-        config = dict(manifest=str(args.manifest.resolve()), profile=args.profile, epochs=args.epochs if args.epochs is not None else PROFILES[args.profile]["epochs"], gpu=args.gpu,
+        config = dict(ivector=getattr(args, "ivector", False), manifest=str(args.manifest.resolve()), profile=args.profile, epochs=args.epochs if args.epochs is not None else PROFILES[args.profile]["epochs"], gpu=args.gpu,
                       extra=str(args.extra.resolve()) if args.extra else "",
                       source=str(args.source.resolve()) if args.source else "")
     profile = dict(PROFILES[config["profile"]], epochs=config["epochs"])
+    if config.get("ivector"):
+        profile["ivector"] = 40
     source = config["source"]
     if source:
         for name in ("exp/net/final.mdl", "exp/tree/tree", "exp/tree/ali.1.gz",
@@ -194,6 +196,10 @@ def main():
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("doctor")
+    smoke_parser = sub.add_parser("smoke-test")
+    for key in ("run", "manifest", "wav"):
+        smoke_parser.add_argument("--"+key, type=Path, required=True)
+    smoke_parser.add_argument("--ivector", action="store_true")
     for action in ("prepare", "train", "finetune", "resume", "package"):
         p = sub.add_parser(action)
         p.add_argument("--run", type=Path, required=True)
@@ -204,6 +210,7 @@ def main():
         if action in ("prepare", "train", "finetune"):
             p.add_argument("--manifest", type=Path, required=True)
             p.add_argument("--extra", type=Path)
+            p.add_argument("--ivector", action="store_true", help="enable 40-D adaptation for smoke")
             p.add_argument("--epochs", type=int)
             p.add_argument("--profile", choices=PROFILES, default="smoke")
             p.add_argument("--gpu", choices=["yes", "no"], default="no")
@@ -211,6 +218,9 @@ def main():
             if action == "finetune":
                 p.add_argument("--source", type=Path, required=True)
     args = parser.parse_args()
+    if args.command == "smoke-test":
+        from .smoke import smoke
+        return smoke(args.run, args.manifest, args.wav, args.ivector)
     if args.command == "doctor":
         doctor()
     else:

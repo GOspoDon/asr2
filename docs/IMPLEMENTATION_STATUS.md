@@ -52,3 +52,4 @@ B IMPLEMENTED. training/setup.sh cpu или gpu, bash -n успешно. Сбо�
 C TESTED генератор training/profiles.py для четырёх профилей, test_profiles.py и dry-run compact. Проверка xconfig_to_configs и обучения NOT RUN.
 D IMPLEMENTED. PCA, UBM, extractor, speed perturbation, train/dev/test и упаковка в recipe.sh и __main__.py. 40/40 включая проверку входов на малой модели. Обучение и эталонное декодирование NOT RUN.
 E TESTED частично. tests/test_resume.py проверяет изменение входов и результатов, в N.done записываются SHA-256 и секунды. Старые пустые маркеры не поддержаны. Полный рецепт NOT RUN.
+F BLOCKED. Реальная речь decoder-test.wav с транскрипцией, обычный режим и --ivector прошли этап 0 (PCM, текст, словарь). Этап 1 требует Linux. Одна запись недостаточна для SAT. Проверки весов, objective и распознавания в training/smoke.py NOT RUN.

@@ -103,7 +103,7 @@ case "$1" in
     --trainer.optimization.initial-effective-lrate "$LR" --trainer.optimization.final-effective-lrate "$END_LR" \
     --trainer.num-epochs "$EPOCHS" --trainer.frames-per-iter "$FRAMES" \
     --trainer.optimization.num-jobs-initial "$INITIAL" --trainer.optimization.num-jobs-final "$FINAL" \
-    --trainer.num-chunk-per-minibatch "$BATCH" --cleanup.remove-egs false \
+    --trainer.num-chunk-per-minibatch "$BATCH" --cleanup.remove-egs false --cleanup.preserve-model-interval 1 \
     "${opts[@]}" --feat-dir data/hi --tree-dir exp/tree --lat-dir exp/lats --dir exp/net
   ;;
 6)
