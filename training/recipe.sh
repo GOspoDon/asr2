@@ -69,10 +69,10 @@ case "$1" in
     sat="$SOURCE/exp/sat"
   fi
   steps/align_fmllr.sh --nj 1 --cmd run.pl "$train" "$lang" "$sat" exp/sat_ali
-  steps/align_fmllr_lats.sh --nj 1 --cmd run.pl "$train" "$lang" "$sat" exp/lats
   mkdir -p data/chain
   cp -r data/lang/. data/chain/
   steps/nnet3/chain/gen_topo.py "$(cat "$lang/phones/nonsilence.csl")" "$(cat "$lang/phones/silence.csl")" > data/chain/topo
+  steps/align_fmllr_lats.sh --nj 1 --cmd run.pl "$train" data/chain "$sat" exp/lats
   if [ -z "$SOURCE" ]; then
     steps/nnet3/chain/build_tree.sh --cmd run.pl --frame-subsampling-factor 3 \
       --context-opts '--context-width=2 --central-position=1' "$LEAVES" "$train" data/chain exp/sat_ali exp/tree

@@ -1,4 +1,6 @@
 import argparse
+import hashlib
+import time
 import json
 import os
 import platform
@@ -19,7 +21,7 @@ OUTPUT = [
     "data/train/feats.scp data/hi/feats.scp data/hi/cmvn.scp",
     "exp/sat/final.mdl exp/sat/tree",
     "exp/tree/tree exp/tree/final.mdl exp/lats/lat.1.gz",
-    "exp/net/final.mdl exp/net/tree",
+    "exp/net/final.mdl exp/net/tree exp/net/den.fst exp/net/normalization.fst",
     "exp/graph/static.fst exp/graph/words.txt",
 ]
 
@@ -69,15 +71,41 @@ def package(root):
         p.rename(dest)
 
 
+def digest(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def inputs(root, config):
+    manifest = Path(config["manifest"])
+    files = [manifest, root / "run.json", root / "recipe.sh", root / "profile.json"]
+    if config["extra"]:
+        files.append(Path(config["extra"]))
+    if config["source"]:
+        files.append(Path(config["source"]) / "exp/net/final.mdl")
+    h = hashlib.sha256()
+    for path in files:
+        h.update(digest(path).encode())
+    with manifest.open(encoding="utf-8-sig") as f:
+        for line in f:
+            h.update(digest(manifest.parent / json.loads(line)["audio"]).encode())
+    return h.hexdigest()
+
+
 def validate(root, stage):
     names = OUTPUT[stage].split()
     if stage == 2 and json.loads((root / "profile.json").read_text())["ivector"]:
         names[0] = "data/train_sp/feats.scp"
         names.extend(["exp/extractor/final.ie", "exp/ivectors_train/ivector_online.scp"])
+    hashes = {}
     for name in names:
         path = root / name
         if not path.is_file() or not path.stat().st_size:
             raise ValueError(f"stage {stage}: missing or empty {path}")
+
+
+        hashes[name] = digest(path)
+    return hashes
 
 
 def run(args):
@@ -101,21 +129,36 @@ def run(args):
     if config["epochs"] < 1:
         raise ValueError("epochs must be positive")
     stages = [i for i in range(len(OUTPUT)) if not (source and i == 3)]
+    if not 0 <= args.stage <= args.stop_stage < len(OUTPUT):
+        raise ValueError("invalid stage range")
+    stages = [i for i in stages if i <= args.stop_stage]
     if args.dry_run:
         print(profile)
         for i in stages:
+            if i < args.stage:
+                continue
             print(i, "prepare" if not i else f"bash recipe.sh {i}", "->", OUTPUT[i])
         return
     if args.command != "resume":
+        if args.stage:
+            raise ValueError("use resume for a later stage")
         root.mkdir(parents=True, exist_ok=False)
         write(root / "profile.json", [json.dumps(profile)])
         write(state, [json.dumps(config)])
         write(root / "recipe.sh", RECIPE.read_text(encoding="utf8").splitlines())
+        write(root / "inputs.sha256", [inputs(root, config)])
+    elif (json.loads((root / "profile.json").read_text()) != profile
+          or inputs(root, config) != (root / "inputs.sha256").read_text().strip()):
+        raise ValueError("inputs or profile changed; create a new run")
     for i in stages:
         marker = root / f"{i}.done"
         if marker.exists():
-            validate(root, i)
+            if json.loads(marker.read_text())["outputs"] != validate(root, i):
+                raise ValueError(f"stage {i}: outputs changed")
             continue
+        if i < args.stage:
+            raise ValueError(f"missing prerequisite stage {i}")
+        started = time.monotonic()
         if i == 0:
             prepare(root, Path(config["manifest"]), Path(config["extra"]) if config["extra"] else None)
         else:
@@ -131,7 +174,7 @@ def run(args):
                     (root / name).symlink_to(target, target_is_directory=True)
             write(root / "path.sh", [f"export KALDI_ROOT={kaldi}",
                   ". $KALDI_ROOT/tools/config/common_path.sh",
-                  "export PATH=$PWD/utils:$PATH", "export LC_ALL=C"])
+                  "export PATH=$PWD/utils:$KALDI_ROOT/tools/openfst/bin:$PATH", "export LC_ALL=C"])
             if i == 5 and not source:
                 info = subprocess.check_output(["bash", "-ec", ". ./path.sh; tree-info exp/tree/tree"], cwd=root, text=True)
                 pdfs = int(re.search(r"num-pdfs\s+(\d+)", info)[1])
@@ -140,8 +183,9 @@ def run(args):
                 subprocess.run(["bash", "recipe.sh", str(i)], cwd=root,
                     env=dict(os.environ, SOURCE=source, GPU=config["gpu"], **{k.upper(): str(v) for k,v in profile.items()}),
                     stdout=log, stderr=subprocess.STDOUT, check=True)
-        validate(root, i)
-        marker.touch()
+        record = dict(outputs=validate(root, i), seconds=time.monotonic()-started)
+        write(marker.with_suffix(".tmp"), [json.dumps(record)])
+        marker.with_suffix(".tmp").replace(marker)
         if args.command == "prepare":
             break
 
@@ -154,6 +198,8 @@ def main():
         p = sub.add_parser(action)
         p.add_argument("--run", type=Path, required=True)
         if action != "package":
+            p.add_argument("--stage", type=int, default=0)
+            p.add_argument("--stop-stage", type=int, default=6)
             p.add_argument("--dry-run", action="store_true")
         if action in ("prepare", "train", "finetune"):
             p.add_argument("--manifest", type=Path, required=True)
