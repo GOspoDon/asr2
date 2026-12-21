@@ -48,3 +48,4 @@ nvcc, Linux-компилятор, Kaldi и KenLM отсутствуют.
 - G–H TODO. Диагностировать источники, проверить изменение весов для fine-tuning и неизменность для LM.
 - I–J TODO. Расширить frontend, сравнить тензоры с внешним эталоном.
 - K–M TODO. Проверить wheel в новом venv, WebSocket, инструкции и опубликованный SHA.
+B IMPLEMENTED. training/setup.sh cpu или gpu, bash -n успешно. Сборка BLOCKED без Linux.
