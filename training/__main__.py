@@ -9,6 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from .profiles import PROFILES, network
 from .corpus import prepare, write
 
 RECIPE = Path(__file__).with_name("recipe.sh")
@@ -76,9 +77,10 @@ def run(args):
     if args.command == "resume":
         config = json.loads(state.read_text(encoding="utf8"))
     else:
-        config = dict(manifest=str(args.manifest.resolve()), epochs=args.epochs, gpu=args.gpu,
+        config = dict(manifest=str(args.manifest.resolve()), profile=args.profile, epochs=args.epochs if args.epochs is not None else PROFILES[args.profile]["epochs"], gpu=args.gpu,
                       extra=str(args.extra.resolve()) if args.extra else "",
                       source=str(args.source.resolve()) if args.source else "")
+    profile = dict(PROFILES[config["profile"]], epochs=config["epochs"])
     source = config["source"]
     if source:
         for name in ("exp/net/final.mdl", "exp/tree/tree", "exp/tree/ali.1.gz",
@@ -89,11 +91,13 @@ def run(args):
         raise ValueError("epochs must be positive")
     stages = [i for i in range(len(OUTPUT)) if not (source and i == 3)]
     if args.dry_run:
+        print(profile)
         for i in stages:
             print(i, "prepare" if not i else f"bash recipe.sh {i}", "->", OUTPUT[i])
         return
     if args.command != "resume":
         root.mkdir(parents=True, exist_ok=False)
+        write(root / "profile.json", [json.dumps(profile)])
         write(state, [json.dumps(config)])
         write(root / "recipe.sh", RECIPE.read_text(encoding="utf8").splitlines())
     for i in stages:
@@ -117,9 +121,13 @@ def run(args):
             write(root / "path.sh", [f"export KALDI_ROOT={kaldi}",
                   ". $KALDI_ROOT/tools/config/common_path.sh",
                   "export PATH=$PWD/utils:$PATH", "export LC_ALL=C"])
+            if i == 5 and not source:
+                info = subprocess.check_output(["bash", "-ec", ". ./path.sh; tree-info exp/tree/tree"], cwd=root, text=True)
+                pdfs = int(re.search(r"num-pdfs\s+(\d+)", info)[1])
+                write(root / "exp/net/configs/network.xconfig", network(profile, pdfs))
             with (root / f"{i}.log").open("ab") as log:
                 subprocess.run(["bash", "recipe.sh", str(i)], cwd=root,
-                    env=dict(os.environ, SOURCE=source, GPU=config["gpu"], EPOCHS=str(config["epochs"])),
+                    env=dict(os.environ, SOURCE=source, GPU=config["gpu"], **{k.upper(): str(v) for k,v in profile.items()}),
                     stdout=log, stderr=subprocess.STDOUT, check=True)
         validate(root, i)
         marker.touch()
@@ -139,7 +147,8 @@ def main():
         if action in ("prepare", "train", "finetune"):
             p.add_argument("--manifest", type=Path, required=True)
             p.add_argument("--extra", type=Path)
-            p.add_argument("--epochs", type=int, default=1)
+            p.add_argument("--epochs", type=int)
+            p.add_argument("--profile", choices=PROFILES, default="smoke")
             p.add_argument("--gpu", choices=["yes", "no"], default="no")
             p.set_defaults(source=None)
             if action == "finetune":

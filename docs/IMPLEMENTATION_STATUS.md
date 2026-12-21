@@ -49,3 +49,4 @@ nvcc, Linux-компилятор, Kaldi и KenLM отсутствуют.
 - I–J TODO. Расширить frontend, сравнить тензоры с внешним эталоном.
 - K–M TODO. Проверить wheel в новом venv, WebSocket, инструкции и опубликованный SHA.
 B IMPLEMENTED. training/setup.sh cpu или gpu, bash -n успешно. Сборка BLOCKED без Linux.
+C TESTED генератор training/profiles.py для четырёх профилей, test_profiles.py и dry-run compact. Проверка xconfig_to_configs и обучения NOT RUN.

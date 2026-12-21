@@ -17,7 +17,7 @@ ruasr2 = "ruasr2.__main__:main"
 packages = ["ruasr2", "training"]
 
 [tool.setuptools.package-data]
-training = ["recipe.sh"]
+training = ["recipe.sh", "profiles.json", "setup.sh"]
 
 [tool.setuptools.dynamic]
 dependencies = {file = ["requirements.txt"]}

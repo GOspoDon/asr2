@@ -43,7 +43,7 @@ case "$1" in
   steps/nnet3/chain/gen_topo.py "$(cat "$lang/phones/nonsilence.csl")" "$(cat "$lang/phones/silence.csl")" > data/chain/topo
   if [ -z "$SOURCE" ]; then
     steps/nnet3/chain/build_tree.sh --cmd run.pl --frame-subsampling-factor 3 \
-      --context-opts '--context-width=2 --central-position=1' 350 "$train" data/chain exp/sat_ali exp/tree
+      --context-opts '--context-width=2 --central-position=1' "$LEAVES" "$train" data/chain exp/sat_ali exp/tree
   else
     cp -r "$SOURCE/exp/tree" exp/
     nnet3-am-copy --raw=true "$SOURCE/exp/net/final.mdl" init.raw
@@ -53,26 +53,25 @@ case "$1" in
   mkdir -p exp/net/configs
   opts=()
   if [ -z "$SOURCE" ]; then
-    n=$(tree-info exp/tree/tree | awk '/num-pdfs/ {print $2}')
-    test "$n" -gt 0
-    cat > exp/net/configs/network.xconfig <<EOF
-input dim=40 name=input
-relu-batchnorm-layer name=tdnn1 dim=128 input=Append(-1,0,1)
-tdnnf-layer name=tdnnf2 dim=128 bottleneck-dim=32 time-stride=1
-tdnnf-layer name=tdnnf3 dim=128 bottleneck-dim=32 time-stride=3
-output-layer name=output input=tdnnf3 include-log-softmax=false dim=$n
-output-layer name=output-xent input=tdnnf3 learning-rate-factor=5 dim=$n
-EOF
     steps/nnet3/xconfig_to_configs.py --xconfig-file exp/net/configs/network.xconfig --config-dir exp/net/configs
   else
-    opts=(--trainer.input-model init.raw --trainer.optimization.initial-effective-lrate 0.0001 --trainer.optimization.final-effective-lrate 0.00001)
+    opts=(--trainer.input-model init.raw)
+    LR=0.0001
+    END_LR=0.00001
   fi
+  egs="--frames-overlap-per-eg 0 --constrained false"
+  if [[ $WIDTH == 90 ]]; then egs="$egs --num-utts-subset 2"; fi
+  if (( IVECTOR )); then opts+=(--feat.online-ivector-dir exp/ivectors_train); fi
   steps/nnet3/chain/train.py --cmd run.pl --use-gpu "$GPU" \
     --feat.cmvn-opts '--norm-means=false --norm-vars=false' \
-    --chain.xent-regularize 0.1 --egs.chunk-width 90 --egs.opts '--num-utts-subset 2' \
-    --trainer.num-epochs "$EPOCHS" --trainer.frames-per-iter 10000 \
-    --trainer.optimization.num-jobs-initial 1 --trainer.optimization.num-jobs-final 1 \
-    --trainer.num-chunk-per-minibatch 8 --cleanup.remove-egs false \
+    --chain.xent-regularize 0.1 --egs.chunk-width "$WIDTH" --egs.opts "$egs" \
+    --chain.leaky-hmm-coefficient 0.1 --chain.l2-regularize 0.0 --chain.apply-deriv-weights false \
+    --chain.lm-opts=--num-extra-lm-states=2000 --trainer.dropout-schedule "$DROPOUT" \
+    --trainer.add-option=--optimization.memory-compression-level=2 --trainer.max-param-change 2.0 \
+    --trainer.optimization.initial-effective-lrate "$LR" --trainer.optimization.final-effective-lrate "$END_LR" \
+    --trainer.num-epochs "$EPOCHS" --trainer.frames-per-iter "$FRAMES" \
+    --trainer.optimization.num-jobs-initial "$INITIAL" --trainer.optimization.num-jobs-final "$FINAL" \
+    --trainer.num-chunk-per-minibatch "$BATCH" --cleanup.remove-egs false \
     "${opts[@]}" --feat-dir data/hi --tree-dir exp/tree --lat-dir exp/lats --dir exp/net
   ;;
 6)
