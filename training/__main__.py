@@ -198,6 +198,11 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="command", required=True)
+    lm = sub.add_parser("adapt-lm")
+    for key in ("model", "text", "output"):
+        lm.add_argument("--"+key, type=Path, required=True)
+    lm.add_argument("--lexicon", type=Path)
+    lm.add_argument("--strength", type=float, default=10)
     sub.add_parser("inspect-model").add_argument("--model", type=Path, required=True)
     sub.add_parser("doctor")
     smoke_parser = sub.add_parser("smoke-test")
@@ -222,6 +227,14 @@ def main():
             if action == "finetune":
                 p.add_argument("--source", type=Path, required=True)
     args = parser.parse_args()
+    if args.command == "adapt-lm":
+        if (args.model / "exp/net/tree").exists():
+            from .rebuild import rebuild
+            return rebuild(args.model, args.text, args.output, args.lexicon)
+        if args.lexicon:
+            parser.error("--lexicon requires a training run with the context tree")
+        from .lm import adapt
+        return adapt(args.model, args.text, args.output, args.strength)
     if args.command == "inspect-model":
         from .inspect import inspect
         print(json.dumps(inspect(args.model), indent=2, ensure_ascii=False))
