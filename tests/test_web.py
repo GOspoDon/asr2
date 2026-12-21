@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -65,6 +66,23 @@ class _FakeAdapter(EngineAdapter):
 
 
 class TestModelRegistry(unittest.TestCase):
+    def test_original_graph_layouts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            adapter = Ruasr2Adapter(root)
+            for name in ("am/final.mdl", "conf/model.conf", "conf/mfcc.conf",
+                         "graph/HCLr.fst"):
+                path = root / name
+                path.parent.mkdir(exist_ok=True)
+                path.touch()
+            self.assertIsNone(adapter.detect(root, "incomplete"))
+            (root / "graph/Gr.fst").touch()
+            self.assertEqual(adapter.detect(root, "split").engine, "ruasr2")
+            (root / "graph/Gr.fst").unlink()
+            (root / "graph/HCLG.fst").touch()
+            (root / "graph/words.txt").touch()
+            self.assertEqual(adapter.detect(root, "static").engine, "ruasr2")
+
     def test_detects_ruasr2_models(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -142,6 +160,41 @@ class TestModelRegistry(unittest.TestCase):
 
 @unittest.skipUnless(HAS_FASTAPI, "fastapi/httpx не установлены в текущем окружении")
 class TestWebServer(unittest.TestCase):
+    @unittest.skipUnless(os.getenv("ASR2_SMALL") and os.getenv("ASR2_WAV"),
+                         "set ASR2_SMALL and ASR2_WAV for real speech")
+    def test_original_speech(self):
+        import numpy as np
+        import soundfile as sf
+        from scipy.signal import resample_poly
+
+        model = Path(os.environ["ASR2_SMALL"]).resolve()
+        samples, rate = sf.read(os.environ["ASR2_WAV"], always_2d=True)
+        pcm = np.clip(np.rint(resample_poly(samples.mean(axis=1), 16000, rate)
+                              * 32768), -32768, 32767).astype("<i2").tobytes()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            registry = ModelRegistry(repo_root=root, search_roots=[model],
+                                     adapters=[Ruasr2Adapter(root)])
+            client = TestClient(create_app(registry))
+            info = client.get("/api/models").json()["models"][0]
+            with client.websocket_connect("/ws/dictation") as ws:
+                ws.receive_json()
+                ws.send_json({"type": "start", "model_id": info["id"]})
+                self.assertEqual(ws.receive_json()["state"], "loading")
+                self.assertEqual(ws.receive_json()["state"], "recording")
+                for i in range(0, len(pcm), 3200):
+                    ws.send_bytes(pcm[i:i+3200])
+                ws.send_json({"type": "stop"})
+                finals = []
+                while True:
+                    msg = ws.receive_json()
+                    self.assertNotEqual(msg["type"], "error", msg)
+                    if msg["type"] == "final":
+                        finals.append(msg["text"])
+                    if msg.get("state") == "ready":
+                        break
+                self.assertTrue(" ".join(finals).strip())
+
     def test_http_and_websocket_flow(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

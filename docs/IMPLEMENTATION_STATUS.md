@@ -23,3 +23,9 @@ GMM, Chain, перенос сети и упаковка BLOCKED без Linux/Kal
 
 18–21 IN PROGRESS. После b1fd1e6 с ASR2_SMALL прошло 33 из 34,
 пропущен Web API. Обучение и замеры качества новой модели NOT RUN.
+
+10 TESTED для small-ru-0.22 после b6dec55. web/adapters.py обнаруживает
+оба вида графов. tests/test_web.py передаёт decoder-test.wav через FastAPI
+WebSocket блоками 100 мс и проверяет непустой финал. 36/36 с FastAPI,
+httpx и переменными ASR2_SMALL (каталог модели), ASR2_WAV (запись).
+Браузер и физический микрофон NOT RUN.

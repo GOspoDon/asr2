@@ -138,6 +138,20 @@ class Ruasr2Adapter(EngineAdapter):
 
     def detect(self, directory: Path, display_name: str) -> Optional[ModelInfo]:
         manifest_file = directory / "manifest.json"
+        graph = directory / "graph"
+        static = (graph / "HCLG.fst").is_file() and (graph / "words.txt").is_file()
+        split = (graph / "HCLr.fst").is_file() and (graph / "Gr.fst").is_file()
+        if (static or split) and all(
+            (directory / name).is_file()
+            for name in ("am/final.mdl", "conf/model.conf", "conf/mfcc.conf")
+        ):
+            return ModelInfo(
+                id=_make_model_id(self.engine_name, directory),
+                name=display_name,
+                path=str(directory.resolve()),
+                engine=self.engine_name,
+                family="Kaldi / Vosk",
+            )
         if not (
             manifest_file.is_file()
             and (directory / "model.json").is_file()
@@ -337,7 +351,7 @@ class ModelRegistry:
         if not added:
             raise ValueError(
                 f"В каталоге {path} не найдено ни одной поддерживаемой модели "
-                "(ожидается папка ruasr2 с manifest.json)."
+                "(ожидается пакет ruasr2 или модель Kaldi/Vosk с am, conf и graph)."
             )
         with self._lock:
             if path not in self._search_roots:
