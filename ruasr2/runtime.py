@@ -15,19 +15,23 @@ from .package import validate
 
 
 class MFCC:
-    def __init__(self):
+    def __init__(self, bins=40, ceps=40, low=20., high=7600.):
+        if high <= 0:
+            high += 8000
+        if not (3 <= bins <= 512 and 1 <= ceps <= bins and 0 <= low < high <= 8000):
+            raise ValueError("invalid MFCC dimensions or frequency range")
         self.window = (np.hanning(400) ** 0.85).astype("f")
 
         def mel(x):
             return 1127 * np.log1p(x / 700)
 
-        centers = np.linspace(mel(20), mel(7600), 42)
+        centers = np.linspace(mel(low), mel(high), bins + 2)
         freq = mel(np.arange(257) * 16000 / 512)
         self.bank = np.maximum(
             0, 1 - abs(freq[:, None] - centers[1:-1]) / np.diff(centers)[0]
         ).astype("f")
-        i = np.arange(40)
-        dct = np.cos(np.pi / 40 * (i[:, None] + 0.5) * i) * np.sqrt(2 / 40)
+        i = np.arange(ceps)
+        dct = np.cos(np.pi / bins * (np.arange(bins)[:, None] + 0.5) * i) * np.sqrt(2 / bins)
         dct[:, 0] /= np.sqrt(2)
         self.dct = (dct * (1 + 11 * np.sin(np.pi * i / 22))).astype("f")
 
@@ -94,21 +98,22 @@ class Model:
 
     def _original(self, p):
         opts = config(p / "conf/mfcc.conf")
-        for key, default in {
-            "sample-frequency": 16000,
-            "low-freq": 20,
-            "high-freq": 7600,
-            "num-mel-bins": 40,
-            "num-ceps": 40,
-        }.items():
+        bins = int(opts.pop("num-mel-bins", 23))
+        ceps = int(opts.pop("num-ceps", 13))
+        self.front = MFCC(bins, ceps, float(opts.pop("low-freq", 20)), float(opts.pop("high-freq", 0)))
+        for key, default in {"sample-frequency": 16000, "frame-length": 25, "frame-shift": 10,
+                             "dither": 0, "preemphasis-coefficient": .97, "cepstral-lifter": 22}.items():
             if float(opts.pop(key, default)) != default:
+                raise ValueError(f"unsupported MFCC option {key}")
+        for key, default in {"window-type": "povey", "snip-edges": "true",
+                             "remove-dc-offset": "true", "round-to-power-of-two": "true"}.items():
+            if opts.pop(key, default) != default:
                 raise ValueError(f"unsupported MFCC option {key}")
         if opts.pop("use-energy", "true") != "false" or opts.keys() - {
             "allow-downsample",
             "allow-upsample",
         }:
             raise ValueError("unsupported MFCC configuration")
-        self.front = MFCC()
         self.cfg = config(p / "conf/model.conf")
         self.pdf, self.phone, self.nodes, self.comps, self.left, self.right = (
             read_network(p / "am/final.mdl")
@@ -122,7 +127,7 @@ class Model:
         ].shape[0]
         if (
             self.pdf.max() >= dim
-            or self.nodes["input"]["dim"] != 40
+            or self.nodes["input"]["dim"] != ceps
             or min(self.left, self.right) < 0
             or not 0 <= int(self.cfg["min-active"]) <= int(self.cfg["max-active"])
             or int(self.cfg["max-active"]) <= 0
@@ -204,7 +209,7 @@ class Stream:
 
     def reset(self):
         self.pcm = np.empty(0, "f")
-        self.feats = np.empty((0, 40), "f")
+        self.feats = np.empty((0, self.m.front.dct.shape[1]), "f")
         self.online = Online(self.m.extractor) if self.m.extractor else None
         self.base = 0
         self.pos = self.frames = 0

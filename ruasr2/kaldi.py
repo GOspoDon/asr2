@@ -166,6 +166,7 @@ def transitions(r):
 
 
 def read_network(path):
+    from .nnet import SUPPORTED
     r = Reader(path)
     pdf, phone = transitions(r)
     r.token("<Nnet3>")
@@ -198,6 +199,8 @@ def read_network(path):
     for _ in range(r.number()):
         r.token("<ComponentName>")
         name, typ = r.token(), r.token()
+        if typ not in SUPPORTED:
+            raise ValueError(f"unsupported nnet3 component {name}: {typ}")
         c = comps[name] = {"type": typ}
         while (tag := r.token()) != "</" + typ[1:]:
             if tag in keys:

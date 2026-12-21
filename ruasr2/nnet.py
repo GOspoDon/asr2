@@ -52,6 +52,13 @@ IDENTITY = {
 }
 
 
+SUPPORTED = IDENTITY | {
+    "<RectifiedLinearComponent>", "<BatchNormComponent>", "<TdnnComponent>",
+    "<AffineComponent>", "<NaturalGradientAffineComponent>", "<FixedAffineComponent>",
+    "<LinearComponent>", "<LogSoftmaxComponent>",
+}
+
+
 def apply_component(cname, x, comps):
     c = comps[cname]
     t = c["type"]
@@ -71,7 +78,7 @@ def apply_component(cname, x, comps):
         if b is not None and b.size > 0:  # .linear Tdnns carry an empty bias
             y = y + b
         return y
-    if t in ("<NaturalGradientAffineComponent>", "<FixedAffineComponent>"):
+    if t in ("<AffineComponent>", "<NaturalGradientAffineComponent>", "<FixedAffineComponent>"):
         y = x @ c["W"].T
         b = c.get("b")
         return y + b if (b is not None and b.size > 0) else y
