@@ -196,3 +196,10 @@ PER считается по выходам телефонов на лучшем 
 При resume его содержимое проверяется в составе подписи чекпоинта.
 При export_stages=true перед сменой цели сохраняется отдельная модель
 epoch-N, где N — номер завершённой эпохи. Финальная модель лежит в model.
+
+## Руководства
+
+[Установка и Web UI](docs/RUNTIME.md) · [Модели](docs/MODEL_FORMAT.md) · [Совместимость](docs/VOSK_COMPATIBILITY.md)
+· [Сборка Kaldi](docs/KALDI_SETUP.md) · [Данные](docs/DATASETS.md) · [Профили](docs/CONFIGURATION.md)
+· [Дообучение](docs/FINETUNING.md) · [Замена LM](docs/LANGUAGE_MODEL.md)
+· [Тесты](docs/TESTING.md) · [Измерения](docs/BENCHMARKS.md).

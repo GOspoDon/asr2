@@ -28,19 +28,31 @@ python -m ruasr2 recognize --model runs/base/model test.wav --partial
 
 Для изменения текстовой статистики и словаря добавьте к train
 `--extra data/domain.txt` (UTF-8, предложение на строку). Это перестройка
-триграммы при подготовке нового опыта. Отдельная замена LM не реализована.
+триграммы при подготовке нового опыта. Отдельная замена описана в [LANGUAGE_MODEL.md](LANGUAGE_MODEL.md).
 
 ```bash
 python -m training finetune --source runs/base --manifest data/adapt.jsonl --run runs/adapt
 python -m training package --run runs/adapt
 ```
 
-Требуется исходный опыт этого рецепта с SAT, деревом, выравниваниями
-и идентичными телефонами. Извлекается raw-сеть, снижаются скорости обучения.
-Розничная модель Vosk недостаточна. Рецепт без i-vector, два слоя TDNN-F
-128/32, один job. Это тестовая конфигурация. Выполнение Kaldi не проверено.
+[Дообучение](FINETUNING.md) требует совместимого дерева. Выбор сети описан
+в [CONFIGURATION.md](CONFIGURATION.md). Перед запуском настройте [Kaldi](KALDI_SETUP.md).
 
-Поэтапные журналы N.log. Resume проверяет наличие ключевых артефактов N.done,
-повторяет незавершённый этап целиком. Не меняйте входы и скрипты между
-запусками. Проверки хешей и восстановления внутри эпохи нет. Выполняйте
-resume только для собственных доверенных каталогов, содержащих recipe.sh.
+Этапы 0–6 последовательно создают корпус, язык, признаки и при необходимости
+i-vector, SAT, дерево и решётки, сеть, граф. Для остановки после SAT укажите
+--stop-stage 3. Команда `python -m training resume --run runs/base --stage 4 --stop-stage 6`
+проверит завершённые этапы, продолжит с первого незавершённого и запишет N.log.
+Маркер N.done содержит время и SHA-256 основных файлов. Проверяются входные
+аудио, манифест, дополнительные тексты, рецепт и параметры. Содержимое каждого
+ark и версия бинарников не отслеживаются. Повреждённые или старые опыты с пустыми
+маркерами требуют нового каталога. Продолжайте только доверенные опыты.
+
+```bash
+python -m training smoke-test --manifest data/train.jsonl --run runs/smoke --wav data/control.wav
+python -m training smoke-test --manifest data/train.jsonl --run runs/smoke_iv --wav data/control.wav --ivector
+python -m training train --manifest data/train.jsonl --run runs/full --profile compact --gpu yes
+```
+
+Smoke-тест проверяет 0.mdl, final.mdl, objective, размерность акустических оценок
+и выполнение декодера. Пример полного запуска предназначен для подготовленного
+корпуса. На текущей машине проверка остановилась перед запуском этапа 1.
