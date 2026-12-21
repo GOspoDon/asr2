@@ -6,6 +6,9 @@ from pathlib import Path
 import numpy as np
 from scipy.fft import rfft
 
+from .adaptation import Extractor, Online, config
+from .kaldi import read_network
+from .openfst import load_graph
 from .decoder import Decoder
 from .nnet import eval_node
 from .package import validate
@@ -41,6 +44,11 @@ class Model:
     def __init__(self, directory):
         p = Path(directory)
         self.directory = p
+        self.chunk = 5
+        self.extractor = None
+        if not (p / "model.json").exists() and (p / "am/final.mdl").exists():
+            self._original(p)
+            return
         self.manifest = validate(p, full=True)
         meta = json.loads((p / "model.json").read_text())
         self.cfg, self.start = meta["config"], meta["start"]
@@ -84,24 +92,108 @@ class Model:
                 self.words[int(i)] = word
         self.front = MFCC()
 
+    def _original(self, p):
+        opts = config(p / "conf/mfcc.conf")
+        for key, default in {
+            "sample-frequency": 16000,
+            "low-freq": 20,
+            "high-freq": 7600,
+            "num-mel-bins": 40,
+            "num-ceps": 40,
+        }.items():
+            if float(opts.pop(key, default)) != default:
+                raise ValueError(f"unsupported MFCC option {key}")
+        if opts.pop("use-energy", "true") != "false" or opts.keys() - {
+            "allow-downsample",
+            "allow-upsample",
+        }:
+            raise ValueError("unsupported MFCC configuration")
+        self.front = MFCC()
+        self.cfg = config(p / "conf/model.conf")
+        self.pdf, self.phone, self.nodes, self.comps, self.left, self.right = (
+            read_network(p / "am/final.mdl")
+        )
+        self.chunk = 17 if self.left > 100 else 5
+        self.silent = np.isin(
+            self.phone, list(map(int, self.cfg["endpoint.silence-phones"].split(":")))
+        )
+        dim = self.comps[self.nodes[self.nodes["output"]["desc"]]["component"]][
+            "W"
+        ].shape[0]
+        if (
+            self.pdf.max() >= dim
+            or self.nodes["input"]["dim"] != 40
+            or min(self.left, self.right) < 0
+            or not 0 <= int(self.cfg["min-active"]) <= int(self.cfg["max-active"])
+            or int(self.cfg["max-active"]) <= 0
+            or int(self.cfg["frame-subsampling-factor"]) <= 0
+        ):
+            raise ValueError("invalid acoustic model or decoder parameters")
+        if "ivector" in self.nodes:
+            self.extractor = Extractor(p / "ivector")
+        self.manifest = {
+            "version": "Kaldi",
+            "family": "chain",
+            "pdfs": dim,
+            "phones": list(map(str, range(self.phone.max() + 1))),
+        }
+        load_graph(self, p / "graph")
+
     def forward(self, x, vector=None):
+        if self.extractor is not None and vector is None:
+            raise ValueError("online i-vector required")
         cache = {"input": x, "ivector": np.zeros_like(x) if vector is None else vector}
         return eval_node("output", self.nodes, self.comps, cache, len(x))
 
     def acoustic_scores(self, samples):
         """Offline frame scores with the same boundary padding and phase as Stream."""
+        if len(samples) < 400:
+            return np.empty((0, self.manifest["pdfs"]), "f")
         features = self.front(samples.astype("f"))
+        if self.extractor is not None:
+            online = Online(self.extractor)
+            step = int(self.cfg["frame-subsampling-factor"])
+            return np.vstack(
+                [
+                    self.batch(features, i, step, online, 0)[0]
+                    for i in range(0, len(features), self.chunk * step)
+                ]
+            )
         padded = np.pad(features, ((self.left, self.right), (0, 0)), mode="edge")
         step = int(self.cfg["frame-subsampling-factor"])
         return self.forward(padded)[self.left : self.left + len(features) : step]
+
+    def batch(self, feats, pos, factor, online, base):
+        count = min(self.chunk, (len(feats) - pos + factor - 1) // factor)
+        end = pos + (count - 1) * factor + self.right + 1
+        idx = np.clip(np.arange(pos - self.left, end), 0, len(feats) - 1)
+        vector = None
+        if online is not None:
+            stop = min(end, len(feats))
+            vector = online.update(feats[online.seen - base : stop], end > len(feats))
+        return (
+            self.forward(feats[idx], vector)[
+                self.left : self.left + count * factor : factor
+            ],
+            count,
+        )
 
 
 class Stream:
     """Input is mono signed PCM16 at 16 kHz. Return completed segments from accept."""
 
-    def __init__(self, model, endpoint=True, trace_phones=False):
+    def __init__(
+        self, model, endpoint=True, trace_phones=False, *, lattice=False, rescore=False
+    ):
         self.m = model
-        self.decoder = Decoder(model, trace_phones)
+        self.rescorer = None
+        if rescore:
+            from .rescore import Rescorer
+
+            if trace_phones:
+                raise ValueError("phone tracing not available with rescoring")
+            self.rescorer = Rescorer(model.directory / "rescore")
+        self.decoder = Decoder(model, trace_phones, lattice or rescore)
         self.endpoint = endpoint
         self.factor = int(model.cfg["frame-subsampling-factor"])
         self.pause = float(model.cfg["endpoint.rule3.min-trailing-silence"])
@@ -110,28 +202,34 @@ class Stream:
     def reset(self):
         self.pcm = np.empty(0, "f")
         self.feats = np.empty((0, 40), "f")
+        self.online = Online(self.m.extractor) if self.m.extractor else None
+        self.base = 0
         self.pos = self.frames = 0
         self.decoder.reset()
 
     def partial(self):
         return self.decoder.best()[0] if self.frames else ""
 
+    def _final(self):
+        if self.rescorer:
+            paths = self.decoder.nbest()
+            if paths:
+                return " ".join(self.m.words[w] for w in self.rescorer.best(paths))
+        return self.decoder.best(True)[0]
+
     def _run(self, flush):
         m = self.m
         done = []
         while self.pos < len(self.feats):
             count = min(
-                5, (len(self.feats) - self.pos + self.factor - 1) // self.factor
+                m.chunk, (len(self.feats) - self.pos + self.factor - 1) // self.factor
             )
             end = self.pos + (count - 1) * self.factor
-            if not flush and (count < 5 or end + m.right >= len(self.feats)):
+            if not flush and (count < m.chunk or end + m.right >= len(self.feats)):
                 break
-            idx = np.clip(
-                np.arange(self.pos - m.left, end + m.right + 1), 0, len(self.feats) - 1
+            scores, count = m.batch(
+                self.feats, self.pos, self.factor, self.online, self.base
             )
-            scores = m.forward(self.feats[idx])[
-                m.left : m.left + count * self.factor : self.factor
-            ]
             for row in scores * float(m.cfg["acoustic-scale"]):
                 self.decoder.step(row)
                 self.frames += 1
@@ -145,13 +243,14 @@ class Stream:
                         self.decoder.n
                         and self.decoder.tails[i] * self.factor * 0.01 >= self.pause
                     ):
-                        text = self.decoder.best(True)[0]
+                        text = self._final()
                         if text:
                             done.append(text)
                         self.decoder.reset()
                         self.frames = 0
             self.pos += count * self.factor
             drop = max(0, self.pos - m.left)
+            self.base += drop
             self.pos -= drop
             self.feats = self.feats[drop:]
         return done
@@ -170,7 +269,7 @@ class Stream:
 
     def flush(self):
         done = self._run(True)
-        text = self.decoder.best(True)[0] if self.frames else ""
+        text = self._final() if self.frames else ""
         self.last_phones = (
             self.decoder.best_phones() if self.frames and self.decoder.trace else []
         )

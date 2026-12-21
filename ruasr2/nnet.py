@@ -27,11 +27,15 @@ def parse_desc(s):
             while peek() == ",":
                 nxt()
                 args.append(parse())
-            assert nxt() == ")"
+            if nxt() != ")":
+                raise ValueError("unclosed descriptor")
             return (t, *args)
         return t  # a node name or a literal number/index-var
 
-    return parse()
+    result = parse()
+    if peek() is not None:
+        raise ValueError(f"unsupported descriptor {s}")
+    return result
 
 
 def clamp_offset(arr, n):
@@ -90,9 +94,10 @@ def eval_desc(d, nodes, comps, cache, T):
     if op == "Scale":
         return float(d[1]) * eval_desc(d[2], nodes, comps, cache, T)
     if op == "Sum":
-        return eval_desc(d[1], nodes, comps, cache, T) + eval_desc(
-            d[2], nodes, comps, cache, T
-        )
+        result = eval_desc(d[1], nodes, comps, cache, T)
+        for arg in d[2:]:
+            result = result + eval_desc(arg, nodes, comps, cache, T)
+        return result
     if op == "Append":
         return np.concatenate(
             [eval_desc(a, nodes, comps, cache, T) for a in d[1:]], axis=1
@@ -100,6 +105,8 @@ def eval_desc(d, nodes, comps, cache, T):
     if (
         op == "ReplaceIndex"
     ):  # ReplaceIndex(x, t, 0) -> x evaluated at time index 0, broadcast
+        if tuple(d[2:]) != ("t", "0"):
+            raise ValueError("only ReplaceIndex(x, t, 0) supported")
         arr = eval_desc(d[1], nodes, comps, cache, T)
         return np.tile(arr[0:1], (T, 1))
     raise ValueError("unhandled descriptor op " + op)
