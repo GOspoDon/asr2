@@ -66,7 +66,7 @@ case "$1" in
   if [ -n "$SOURCE" ]; then
     cmp "$lang/phones.txt" "$SOURCE/data/lang/phones.txt"
     cmp conf/hi.conf "$SOURCE/conf/hi.conf"
-    sat="$SOURCE/exp/sat"
+    if [[ -s "$SOURCE/exp/sat/final.mdl" ]]; then sat="$SOURCE/exp/sat"; fi
   fi
   steps/align_fmllr.sh --nj 1 --cmd run.pl "$train" "$lang" "$sat" exp/sat_ali
   mkdir -p data/chain
@@ -77,7 +77,12 @@ case "$1" in
     steps/nnet3/chain/build_tree.sh --cmd run.pl --frame-subsampling-factor 3 \
       --context-opts '--context-width=2 --central-position=1' "$LEAVES" "$train" data/chain exp/sat_ali exp/tree
   else
-    cp -r "$SOURCE/exp/tree" exp/
+    mkdir -p exp/tree
+    cp "$SOURCE/exp/tree/tree" exp/tree/
+    cp "$SOURCE/exp/net/final.mdl" exp/tree/
+    cp exp/sat_ali/num_jobs exp/tree/
+    cp data/chain/phones.txt exp/tree/
+    convert-ali --frame-subsampling-factor=3 exp/sat_ali/final.mdl exp/tree/final.mdl exp/tree/tree 'ark:gunzip -c exp/sat_ali/ali.1.gz|' 'ark:|gzip -c >exp/tree/ali.1.gz'
     nnet3-am-copy --raw=true "$SOURCE/exp/net/final.mdl" init.raw
   fi
   ;;

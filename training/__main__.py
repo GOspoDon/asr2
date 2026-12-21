@@ -123,14 +123,17 @@ def run(args):
     if config.get("ivector"):
         profile["ivector"] = 40
     source = config["source"]
+    reuse_sat = False
     if source:
-        for name in ("exp/net/final.mdl", "exp/tree/tree", "exp/tree/ali.1.gz",
-                     "exp/sat/final.mdl", "data/lang/phones.txt", "conf/hi.conf"):
-            if not (Path(source) / name).is_file():
-                raise ValueError(f"need original training run with {name}")
+        from .inspect import inspect
+        report = inspect(source)
+        if not report["transfer_learning_ready"]:
+            raise ValueError(json.dumps(report))
+        reuse_sat = report["acoustic_finetune_ready"]
+        profile["ivector"] = report["ivector"]
     if config["epochs"] < 1:
         raise ValueError("epochs must be positive")
-    stages = [i for i in range(len(OUTPUT)) if not (source and i == 3)]
+    stages = [i for i in range(len(OUTPUT)) if not (reuse_sat and i == 3)]
     if not 0 <= args.stage <= args.stop_stage < len(OUTPUT):
         raise ValueError("invalid stage range")
     stages = [i for i in stages if i <= args.stop_stage]
@@ -195,6 +198,7 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("inspect-model").add_argument("--model", type=Path, required=True)
     sub.add_parser("doctor")
     smoke_parser = sub.add_parser("smoke-test")
     for key in ("run", "manifest", "wav"):
@@ -218,6 +222,10 @@ def main():
             if action == "finetune":
                 p.add_argument("--source", type=Path, required=True)
     args = parser.parse_args()
+    if args.command == "inspect-model":
+        from .inspect import inspect
+        print(json.dumps(inspect(args.model), indent=2, ensure_ascii=False))
+        return
     if args.command == "smoke-test":
         from .smoke import smoke
         return smoke(args.run, args.manifest, args.wav, args.ivector)
