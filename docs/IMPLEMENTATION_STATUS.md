@@ -34,3 +34,17 @@ httpx и переменными ASR2_SMALL (каталог модели), ASR2_W
 CM, CM2, CM3, усечённый ввод и размеры DP проверены на синтетических
 объектах по src/matrix/compressed-matrix.cc. Сравнение с copy-feats NOT RUN.
 Итог unittest discover -s tests с обеими переменными — 39/39.
+
+## Второй аудит от 9453721
+
+A TESTED. Windows 11, Python 3.13, 367 ГиБ свободно, GTX 1060 6 ГиБ.
+39/39 исходных тестов с ASR2_SMALL, ASR2_WAV, FastAPI. WSL, Docker,
+nvcc, Linux-компилятор, Kaldi и KenLM отсутствуют.
+План проверки оставшихся этапов
+
+- B TODO. Зафиксировать сборку CPU/CUDA, проверить бинарники.
+- C–D TODO. Сверить четыре xconfig с 1d, связать PCA/UBM/extractor и пакет.
+- E–F TODO. Проверить границы этапов, resume и пройти реальную речь до декодирования.
+- G–H TODO. Диагностировать источники, проверить изменение весов для fine-tuning и неизменность для LM.
+- I–J TODO. Расширить frontend, сравнить тензоры с внешним эталоном.
+- K–M TODO. Проверить wheel в новом venv, WebSocket, инструкции и опубликованный SHA.
