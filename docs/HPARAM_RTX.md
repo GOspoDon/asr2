@@ -1,5 +1,7 @@
 # Скрининг гиперпараметров TDNN-F на Windows + RTX
 
+Передача коллеге: клонировать [форк](https://github.com/Pochepayka/asr2.git), ветка `feat/tdnnf-training-pipeline`. Пошаговый файл для отправки: [HANDOFF_RTX.md](HANDOFF_RTX.md).
+
 Инструкция для запуска двух итераций на машине, где уже есть:
 
 - `data\corpus_250h`

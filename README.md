@@ -185,7 +185,10 @@ epoch-N, где N — номер завершённой эпохи. Финаль
 ### Скрининг гиперпараметров на RTX
 
 Пакет из двух итераций для Windows + RTX описан в
-[docs/HPARAM_RTX.md](docs/HPARAM_RTX.md). Он нарезает 5 ч train и около
+[docs/HPARAM_RTX.md](docs/HPARAM_RTX.md). Инструкция для передачи коллеге:
+[docs/HANDOFF_RTX.md](docs/HANDOFF_RTX.md). Репозиторий запуска:
+`https://github.com/Pochepayka/asr2.git`, ветка `feat/tdnnf-training-pipeline`.
+Он нарезает 5 ч train и около
 30 мин dev из `data/corpus_250h`, учит 10 архитектурных моделей на общем
 mono/tree, затем 4 входа 13/39, 26/78, 40/80 и 40/40. Текущие бандлы
 `e20`, `russian` и `custom250h` остаются на фронтенде 40/120.
