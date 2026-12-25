@@ -189,7 +189,18 @@ def compile_bundle(
         if tree is not None:
             (stage_dir / "tree.json").write_text(json.dumps(tree), encoding="utf8")
             extras += ("tree.json",)
-        seal(stage_dir, family, ["<eps>"] + phones, extras)
+        from ruasr2.frontend import frontend_id
+
+        profile = ckpt.get("profile") or {}
+        seal(
+            stage_dir,
+            family,
+            ["<eps>"] + phones,
+            extras,
+            frontend=frontend_id(
+                profile.get("num_ceps", 40), profile.get("delta_order", 2)
+            ),
+        )
         validate(stage_dir, full=True)
         _atomic_swap_dir(stage_dir, dst)
     except Exception:

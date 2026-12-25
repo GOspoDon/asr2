@@ -17,6 +17,8 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import fftconvolve, resample_poly
 
+from ruasr2.frontend import N_MELS, delta_desc, input_dim, validate_frontend_dims
+
 try:
     import torch
     import torch.nn as nn
@@ -36,11 +38,60 @@ def _require_torch() -> None:
 
 # ----------------------------------------------------------------------------- Профили архитектуры
 
-INPUT_DELTA_DESC = (
-    "Append(input, "
-    "Sum(Offset(Scale(-1, input), -1), Offset(input, 1)), "
-    "Sum(Offset(input, -2), Sum(Offset(input, 2), Scale(-2, input))))"
-)
+INPUT_DELTA_DESC = delta_desc(2)
+
+NARROW_BLOCK = ((-1, 0), (0, 1))
+WIDE_BLOCK = ((-3, 0), (0, 3))
+LOCAL_BLOCK = ((0,), (0,))
+CAUSAL_BLOCK = ((-3, 0), (0,))
+
+
+def make_tdnnf_blocks(num_blocks: int, scheme: str = "large"):
+    """Строит стек TDNN-F блоков для скрининга глубины и временных сдвигов."""
+    n = int(num_blocks)
+    if n < 4:
+        raise ValueError(f"num_blocks must be >= 4, got {n}")
+    scheme = str(scheme)
+    if scheme == "narrow":
+        return tuple(NARROW_BLOCK for _ in range(n))
+    if scheme == "wide":
+        blocks = [NARROW_BLOCK]
+        blocks.extend(WIDE_BLOCK for _ in range(max(0, n - 4)))
+        blocks.append(LOCAL_BLOCK)
+        while len(blocks) < n:
+            blocks.append(CAUSAL_BLOCK)
+        return tuple(blocks[:n])
+    if scheme == "causal":
+        n_causal = min(6, n - 1)
+        head = n - n_causal
+        blocks = []
+        for i in range(head):
+            if i == head - 1:
+                blocks.append(LOCAL_BLOCK)
+            elif i < 3:
+                blocks.append(NARROW_BLOCK)
+            else:
+                blocks.append(WIDE_BLOCK)
+        blocks.extend(CAUSAL_BLOCK for _ in range(n_causal))
+        return tuple(blocks)
+    if scheme != "large":
+        raise ValueError(f"unknown stride scheme {scheme!r}")
+    if n == 10:
+        return LARGE_TDNNF_BLOCKS
+    # Тот же принцип, что у large: ранние ±1, локальный блок, ±3, хвост полукаузальный.
+    n_early = max(2, n // 3)
+    n_causal = max(2, n // 3)
+    n_wide = n - n_early - 1 - n_causal
+    if n_wide < 1:
+        n_wide = 1
+        n_causal = n - n_early - 1 - n_wide
+    blocks = [NARROW_BLOCK] * n_early
+    blocks.append(LOCAL_BLOCK)
+    blocks.extend(WIDE_BLOCK for _ in range(n_wide))
+    blocks.extend(CAUSAL_BLOCK for _ in range(n_causal))
+    if len(blocks) != n:
+        raise RuntimeError(f"block layout size {len(blocks)} != {n}")
+    return tuple(blocks)
 
 # Каждый блок: (lin_offsets, aff_offsets)
 LARGE_TDNNF_BLOCKS: tuple[tuple[tuple[int, ...], tuple[int, ...]], ...] = (
@@ -73,19 +124,25 @@ class TdnnfProfile:
     blocks: tuple[tuple[tuple[int, ...], tuple[int, ...]], ...]
     prefinal_dim: int  # 0 => без prefinal-проекции (прямая голова width -> num_pdfs)
     subsampling: int = 3
+    num_ceps: int = 40
+    delta_order: int = 2
+
+    @property
+    def feat_dim(self) -> int:
+        return input_dim(self.num_ceps, self.delta_order)
 
     @property
     def left_context(self) -> int:
-        # 2 кадра от input_delta + сумма левых сдвигов всех блоков.
-        total = 2
+        # Кадры от дельт входа + сумма левых сдвигов всех блоков.
+        total = int(self.delta_order)
         for lin_o, aff_o in self.blocks:
             total += max(0, -min(lin_o)) + max(0, -min(aff_o))
         return total
 
     @property
     def right_context(self) -> int:
-        # 2 кадра от input_delta + сумма правых сдвигов всех блоков.
-        total = 2
+        # Кадры от дельт входа + сумма правых сдвигов всех блоков.
+        total = int(self.delta_order)
         for lin_o, aff_o in self.blocks:
             total += max(0, max(lin_o)) + max(0, max(aff_o))
         return total
@@ -99,6 +156,8 @@ class TdnnfProfile:
             "blocks": [[list(a), list(b)] for a, b in self.blocks],
             "prefinal_dim": self.prefinal_dim,
             "subsampling": self.subsampling,
+            "num_ceps": self.num_ceps,
+            "delta_order": self.delta_order,
         }
 
 
@@ -139,6 +198,17 @@ def resolve_profile(profile: str | TdnnfProfile | dict) -> TdnnfProfile:
             )
         else:
             blocks = base_ref.blocks
+        num_ceps, delta_order = validate_frontend_dims(
+            profile.get("num_ceps", getattr(base_ref, "num_ceps", 40)),
+            profile.get("delta_order", getattr(base_ref, "delta_order", 2)),
+        )
+        if "blocks" not in profile and (
+            "num_blocks" in profile or "stride_scheme" in profile
+        ):
+            blocks = make_tdnnf_blocks(
+                int(profile.get("num_blocks", len(base_ref.blocks))),
+                str(profile.get("stride_scheme", "large")),
+            )
         return TdnnfProfile(
             name=name,
             width=int(profile.get("width", base_ref.width)),
@@ -147,6 +217,8 @@ def resolve_profile(profile: str | TdnnfProfile | dict) -> TdnnfProfile:
             blocks=blocks,
             prefinal_dim=int(profile.get("prefinal_dim", base_ref.prefinal_dim)),
             subsampling=int(profile.get("subsampling", 3)),
+            num_ceps=num_ceps,
+            delta_order=delta_order,
         )
     raise TypeError(f"unsupported profile spec: {type(profile)}")
 
@@ -425,31 +497,40 @@ if torch is not None:
         )
         return x.index_select(1, idx)
 
-    def _compute_input_deltas(x: torch.Tensor) -> torch.Tensor:
-        """Локальные временные разности 1-го и 2-го порядка -> 120 каналов (1-в-1 с INPUT_DELTA_DESC)."""
+    def _compute_input_deltas(x: torch.Tensor, delta_order: int = 2) -> torch.Tensor:
+        """Локальные временные разности до заданного порядка (1-в-1 с delta_desc)."""
+        _, delta_order = validate_frontend_dims(40, delta_order)
+        if delta_order == 0:
+            return x
         d1 = _clamp_offset_tensor(-x, -1) + _clamp_offset_tensor(x, 1)
+        if delta_order == 1:
+            return torch.cat((x, d1), dim=-1)
         d2 = _clamp_offset_tensor(x, -2) + (_clamp_offset_tensor(x, 2) + (-2.0 * x))
         return torch.cat((x, d1, d2), dim=-1)
 
     class TorchPoveyMFCC(nn.Module):
-        """Точная GPU-реализация ruasr2.runtime.MFCC (pcm16-16000-mfcc40-25ms-10ms-povey-v1)."""
+        """Точная GPU-реализация ruasr2.runtime.MFCC."""
 
-        def __init__(self):
+        def __init__(self, num_ceps: int = 40):
             super().__init__()
+            self.num_ceps, _ = validate_frontend_dims(num_ceps, 2)
             window = (np.hanning(400) ** 0.85).astype(np.float32)
 
             def mel(val):
                 return 1127.0 * np.log1p(val / 700.0)
 
-            centers = np.linspace(mel(20.0), mel(7600.0), 42)
+            centers = np.linspace(mel(20.0), mel(7600.0), N_MELS + 2)
             freq = mel(np.arange(257) * 16000.0 / 512.0)
             bank = np.maximum(
                 0.0, 1.0 - np.abs(freq[:, None] - centers[1:-1]) / np.diff(centers)[0]
             ).astype(np.float32)
-            i = np.arange(40)
-            dct = np.cos(np.pi / 40.0 * (i[:, None] + 0.5) * i) * np.sqrt(2.0 / 40.0)
+            mel_idx = np.arange(N_MELS)
+            cep_idx = np.arange(self.num_ceps)
+            dct = np.cos(np.pi / N_MELS * (mel_idx[:, None] + 0.5) * cep_idx) * np.sqrt(
+                2.0 / N_MELS
+            )
             dct[:, 0] /= np.sqrt(2.0)
-            dct = (dct * (1.0 + 11.0 * np.sin(np.pi * i / 22.0))).astype(np.float32)
+            dct = (dct * (1.0 + 11.0 * np.sin(np.pi * cep_idx / 22.0))).astype(np.float32)
 
             self.register_buffer("window", torch.from_numpy(window))
             self.register_buffer("bank", torch.from_numpy(bank))
@@ -457,7 +538,7 @@ if torch is not None:
             self.eps = float(np.finfo(np.float32).eps)
 
         def forward(self, x: torch.Tensor) -> torch.Tensor:
-            """x: (N,) или (B, N) в единицах PCM16 -> (T, 40) или (B, T, 40) float32."""
+            """x: (N,) или (B, N) в единицах PCM16 -> (T, C) или (B, T, C) float32."""
             # Всегда отключаем autocast: мощность спектра в PCM16 достигает ~1e14 (> fp16 max).
             with torch.amp.autocast(device_type=x.device.type, enabled=False):
                 xf = x.to(dtype=torch.float32)
@@ -667,13 +748,14 @@ if torch is not None:
 
             w = self.profile.width
             r = self.profile.rank
+            feat_dim = self.profile.feat_dim
 
-            # 1. Входной BatchNorm(120) поверх MFCC-40 + 1-е и 2-е разности.
-            self.input_bn = FixedBatchNorm(120, eps=1e-3, target_rms=1.0)
+            # 1. Входной BatchNorm поверх MFCC и выбранных временных разностей.
+            self.input_bn = FixedBatchNorm(feat_dim, eps=1e-3, target_rms=1.0)
 
-            # 2. Входной слой tdnn1: Affine(120 -> width) -> ReLU -> BatchNorm(width)
-            self.tdnn1_aff = nn.Linear(120, w, bias=True)
-            nn.init.normal_(self.tdnn1_aff.weight, 0.0, 1.0 / math.sqrt(120))
+            # 2. Входной слой tdnn1: Affine(feat_dim -> width) -> ReLU -> BatchNorm(width)
+            self.tdnn1_aff = nn.Linear(feat_dim, w, bias=True)
+            nn.init.normal_(self.tdnn1_aff.weight, 0.0, 1.0 / math.sqrt(feat_dim))
             nn.init.zeros_(self.tdnn1_aff.bias)
             self.tdnn1_bn = FixedBatchNorm(w, eps=1e-3, target_rms=1.0)
 
@@ -805,13 +887,13 @@ if torch is not None:
             lengths: torch.Tensor | None = None,
             return_xent: bool = False,
         ):
-            """feats: (B, T, 40) или (T, 40) -> логиты (B, T_out, num_pdfs) [+ xent]."""
+            """feats: (B, T, C) или (T, C) -> логиты (B, T_out, num_pdfs) [+ xent]."""
             squeeze = feats.ndim == 2
             if squeeze:
                 feats = feats.unsqueeze(0)
             T = feats.shape[1]
             x, mask = self._pad_batch_edge(feats, lengths)
-            h = _compute_input_deltas(x)
+            h = _compute_input_deltas(x, self.profile.delta_order)
             h = self.input_bn(h, mask)
 
             h = self.tdnn1_aff(h)
@@ -841,7 +923,9 @@ if torch is not None:
 
         def metadata(self) -> dict:
             """Формирует описание графа дескрипторов для model.json (без output_xent)."""
-            nodes: dict[str, dict] = {"input": {"kind": "input", "dim": 40}}
+            nodes: dict[str, dict] = {
+                "input": {"kind": "input", "dim": int(self.profile.num_ceps)}
+            }
             components: dict[str, dict] = {}
 
             def add_comp(name: str, kind: str, desc: str, **extra) -> str:
@@ -852,7 +936,7 @@ if torch is not None:
             prev = add_comp(
                 "input_bn",
                 "BatchNorm",
-                INPUT_DELTA_DESC,
+                delta_desc(self.profile.delta_order),
                 epsilon=self.input_bn.eps,
                 targetrms=self.input_bn.target_rms,
             )

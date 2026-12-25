@@ -366,6 +366,35 @@ def _make_augmenter(cfg: dict, base: Path, seed: int) -> AudioAugmenter | None:
     )
 
 
+def _frontend_from_cfg(cfg: dict) -> tuple[int, int]:
+    fe = cfg.get("frontend") or {}
+    model = cfg.get("model") if isinstance(cfg.get("model"), dict) else {}
+    num_ceps = int(fe.get("num_ceps", model.get("num_ceps", 40)))
+    delta_order = int(fe.get("delta_order", model.get("delta_order", 2)))
+    return num_ceps, delta_order
+
+
+def _profile_with_frontend(spec, cfg: dict, default_name: str):
+    num_ceps, delta_order = _frontend_from_cfg(cfg)
+    if spec is None:
+        spec = default_name
+    if isinstance(spec, str):
+        payload = {"profile": spec}
+    elif isinstance(spec, dict):
+        payload = dict(spec)
+    else:
+        payload = spec
+    if isinstance(payload, dict):
+        payload.setdefault("num_ceps", num_ceps)
+        payload.setdefault("delta_order", delta_order)
+    return payload
+
+
+def _make_mfcc(cfg: dict) -> TorchPoveyMFCC:
+    num_ceps, _ = _frontend_from_cfg(cfg)
+    return TorchPoveyMFCC(num_ceps=num_ceps)
+
+
 def _collate_waveforms_to_mfcc(
     mfcc_layer: TorchPoveyMFCC,
     waveforms: list[np.ndarray],
@@ -373,7 +402,7 @@ def _collate_waveforms_to_mfcc(
     augmenter: AudioAugmenter | None = None,
     rng: np.random.Generator | None = None,
 ) -> tuple["torch.Tensor", "torch.Tensor", list[np.ndarray]]:
-    """Извлекает MFCC-40 для батча записей и упаковывает в (B, T_max, 40) + lengths."""
+    """Извлекает MFCC для батча записей и упаковывает в (B, T_max, C) + lengths."""
     feats_list: list["torch.Tensor"] = []
     used_waves: list[np.ndarray] = []
     for pcm in waveforms:
@@ -392,7 +421,8 @@ def _collate_waveforms_to_mfcc(
         [int(f.shape[0]) for f in feats_list], dtype=torch.long, device=device
     )
     max_t = int(lengths.max().item())
-    batch = torch.zeros((len(feats_list), max_t, 40), dtype=torch.float32, device=device)
+    feat_dim = int(getattr(mfcc_layer, "num_ceps", feats_list[0].shape[-1]))
+    batch = torch.zeros((len(feats_list), max_t, feat_dim), dtype=torch.float32, device=device)
     for i, f in enumerate(feats_list):
         batch[i, : f.shape[0]] = f
 
@@ -490,7 +520,7 @@ def _run_ce_stage(
     optimizer = torch.optim.AdamW(
         model.parameters(), lr=base_lr, weight_decay=weight_decay
     )
-    mfcc = TorchPoveyMFCC().to(device)
+    mfcc = TorchPoveyMFCC(num_ceps=model.profile.num_ceps).to(device)
 
     batches_per_epoch = (len(indices) + batch_size - 1) // batch_size
     total_steps = epochs * batches_per_epoch
@@ -687,7 +717,10 @@ def stage_mono(cfg: dict, base: Path, run_dir: Path, resume: bool) -> Path:
     subset = _select_subset_by_hours(
         items, mono_cfg.get("max_hours"), seed=seed
     )
-    model = ChainTdnnfNet(len(phones), profile=mono_cfg.get("profile", "mono"))
+    model = ChainTdnnfNet(
+        len(phones),
+        profile=_profile_with_frontend(mono_cfg.get("profile", "mono"), cfg, "mono"),
+    )
     augmenter = _make_augmenter(cfg, base, seed=seed + 1) if mono_cfg.get("augment", False) else None
     device = _select_device(cfg)
     print(
@@ -741,7 +774,7 @@ def stage_align_clean(cfg: dict, base: Path, run_dir: Path, resume: bool) -> Pat
     model = ChainTdnnfNet(len(phones), profile=ckpt["profile"]).to(device)
     model.load_state_dict(ckpt["model_state"])
     model.eval()
-    mfcc = TorchPoveyMFCC().to(device)
+    mfcc = TorchPoveyMFCC(num_ceps=model.profile.num_ceps).to(device)
 
     train_dir = _resolve_path(base, cfg["data"]["train_dir"])
     assert train_dir is not None
@@ -938,7 +971,8 @@ def stage_context_ce(cfg: dict, base: Path, run_dir: Path, resume: bool) -> Path
     ce_cfg = cfg["context_ce"]
     seed = int(cfg.get("seed", 42))
     model = ChainTdnnfNet(
-        tree["pdf_count"], profile=cfg.get("model", "large")
+        tree["pdf_count"],
+        profile=_profile_with_frontend(cfg.get("model", "large"), cfg, "large"),
     )
     augmenter = _make_augmenter(cfg, base, seed=seed + 10) if ce_cfg.get("augment", True) else None
     device = _select_device(cfg)
@@ -981,7 +1015,7 @@ def stage_calib_bn(cfg: dict, base: Path, run_dir: Path, resume: bool) -> Path:
     device = _select_device(cfg)
     model = ChainTdnnfNet(ckpt["num_pdfs"], profile=ckpt["profile"]).to(device)
     model.load_state_dict(ckpt["model_state"])
-    mfcc = TorchPoveyMFCC().to(device)
+    mfcc = TorchPoveyMFCC(num_ceps=model.profile.num_ceps).to(device)
 
     items, _ = _load_clean_or_raw_train(cfg, base, run_dir)
     calib_cfg = cfg.get("calib_bn", {})
@@ -1088,7 +1122,7 @@ def stage_context_lfmmi(cfg: dict, base: Path, run_dir: Path, resume: bool) -> P
     optimizer = torch.optim.AdamW(
         model.parameters(), lr=base_lr, weight_decay=weight_decay
     )
-    mfcc = TorchPoveyMFCC().to(device)
+    mfcc = TorchPoveyMFCC(num_ceps=model.profile.num_ceps).to(device)
     augmenter = (
         _make_augmenter(cfg, base, seed=seed + 20)
         if lfmmi_cfg.get("augment", True)

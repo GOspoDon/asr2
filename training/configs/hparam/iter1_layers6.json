@@ -1,0 +1,178 @@
+{
+  "run_dir": "../../../runs/hparam/iter1/layers6",
+  "device": "auto",
+  "seed": 42,
+  "max_variants": 2,
+  "phone_lm_smoothing": 1.0,
+  "frontend": {
+    "num_ceps": 40,
+    "delta_order": 2
+  },
+  "data": {
+    "train_dir": "../../../data/corpus_hparam_5h/train",
+    "lexicon": "../../../data/lm_ru_75k/lexicon_variants.txt"
+  },
+  "augment": {
+    "enabled": true,
+    "rirs_noises_dir": "../../../data/corpus_250h/augment_rirs_noises",
+    "speed_factors": [
+      0.9,
+      1.0,
+      1.1
+    ],
+    "rir_prob": 0.35,
+    "noise_prob": 0.5,
+    "snr_db_range": [
+      10.0,
+      25.0
+    ],
+    "gain_db_range": [
+      -12.0,
+      6.0
+    ],
+    "spec_augment": true
+  },
+  "model": {
+    "profile": "large",
+    "width": 256,
+    "rank": 64,
+    "bypass_scale": 0.75,
+    "prefinal_dim": 96,
+    "num_blocks": 6,
+    "stride_scheme": "large",
+    "blocks": [
+      [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      [
+        [
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      [
+        [
+          -3,
+          0
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      [
+        [
+          -3,
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      [
+        [
+          -3,
+          0
+        ],
+        [
+          0
+        ]
+      ]
+    ],
+    "num_ceps": 40,
+    "delta_order": 2
+  },
+  "mono": {
+    "profile": {
+      "profile": "mono",
+      "num_ceps": 40,
+      "delta_order": 2
+    },
+    "max_hours": 5.0,
+    "epochs": 4,
+    "batch_size": 32,
+    "lr": 0.001,
+    "min_lr": 0.0002,
+    "weight_decay": 0.0001,
+    "clip_norm": 5.0,
+    "anchor_width": 1.5,
+    "realign_from": 2,
+    "augment": false,
+    "checkpoint_batches": 50
+  },
+  "align_clean": {
+    "anchor_width": 1.5,
+    "drop_fraction": 0.015
+  },
+  "tree": {
+    "max_pdfs": 450,
+    "min_frames": 200,
+    "min_gain": 0.0,
+    "variance_floor": 0.0001
+  },
+  "context_ce": {
+    "epochs": 1,
+    "batch_size": 32,
+    "lr": 0.001,
+    "min_lr": 0.0002,
+    "weight_decay": 0.0001,
+    "clip_norm": 5.0,
+    "anchor_width": 1.5,
+    "realign_from": 1,
+    "augment": true,
+    "warmup_steps": 50,
+    "checkpoint_batches": 50
+  },
+  "calib_bn": {
+    "max_utterances": 1500,
+    "batch_size": 32
+  },
+  "context_lfmmi": {
+    "epochs": 3,
+    "batch_size": 16,
+    "lr": 0.0003,
+    "min_lr": 3e-05,
+    "weight_decay": 0.0001,
+    "clip_norm": 5.0,
+    "xent_weight": 0.1,
+    "l2_regularize": 5e-05,
+    "l2_mode": "sum",
+    "num_workers": 8,
+    "augment": true,
+    "warmup_steps": 50,
+    "checkpoint_batches": 50
+  },
+  "decoder": {
+    "beam": 14.0,
+    "max_active": 3500,
+    "lm_scale": 1.0,
+    "word_cost": 0.0,
+    "min_trailing_silence": 1.0
+  },
+  "hparam": {
+    "iteration": 1,
+    "id": "layers6",
+    "factor": "layers",
+    "value": "6",
+    "shared_from": "../../../runs/hparam/iter1_shared"
+  }
+}

@@ -7,26 +7,31 @@ import numpy as np
 from scipy.fft import rfft
 
 from .decoder import Decoder
+from .frontend import N_MELS, parse_frontend, validate_frontend_dims
 from .nnet import eval_node
 from .package import validate
 
 
 class MFCC:
-    def __init__(self):
+    def __init__(self, num_ceps=40):
+        self.num_ceps, _ = validate_frontend_dims(num_ceps, 2)
         self.window = (np.hanning(400) ** 0.85).astype("f")
 
         def mel(x):
             return 1127 * np.log1p(x / 700)
 
-        centers = np.linspace(mel(20), mel(7600), 42)
+        centers = np.linspace(mel(20), mel(7600), N_MELS + 2)
         freq = mel(np.arange(257) * 16000 / 512)
         self.bank = np.maximum(
             0, 1 - abs(freq[:, None] - centers[1:-1]) / np.diff(centers)[0]
         ).astype("f")
-        i = np.arange(40)
-        dct = np.cos(np.pi / 40 * (i[:, None] + 0.5) * i) * np.sqrt(2 / 40)
+        mel_idx = np.arange(N_MELS)
+        cep_idx = np.arange(self.num_ceps)
+        dct = np.cos(np.pi / N_MELS * (mel_idx[:, None] + 0.5) * cep_idx) * np.sqrt(
+            2 / N_MELS
+        )
         dct[:, 0] /= np.sqrt(2)
-        self.dct = (dct * (1 + 11 * np.sin(np.pi * i / 22))).astype("f")
+        self.dct = (dct * (1 + 11 * np.sin(np.pi * cep_idx / 22))).astype("f")
 
     def __call__(self, x):
         frames = np.lib.stride_tricks.sliding_window_view(x, 400)[::160]
@@ -82,7 +87,13 @@ class Model:
             for line in f:
                 word, i = line.rsplit(None, 1)
                 self.words[int(i)] = word
-        self.front = MFCC()
+        self.num_ceps, self.delta_order = parse_frontend(self.manifest["frontend"])
+        input_dim = int(self.nodes["input"]["dim"])
+        if input_dim != self.num_ceps:
+            raise ValueError(
+                f"frontend cepstra {self.num_ceps} != model input dim {input_dim}"
+            )
+        self.front = MFCC(self.num_ceps)
 
     def forward(self, x, vector=None):
         cache = {"input": x, "ivector": np.zeros_like(x) if vector is None else vector}
@@ -109,7 +120,7 @@ class Stream:
 
     def reset(self):
         self.pcm = np.empty(0, "f")
-        self.feats = np.empty((0, 40), "f")
+        self.feats = np.empty((0, int(self.m.num_ceps)), "f")
         self.pos = self.frames = 0
         self.decoder.reset()
 
