@@ -1,0 +1,2 @@
+2026-12-26T16:27:45+03:00 feat_26_78/compile
+Готово: {"out_dir": "<repo>\\models\\inputsD\\feat_26_78", "family": "context-tdnnf", "pdfs": 450, "params": 713858, "sentences": 1686504, "words": 73795, "states": 10814396, "arcs": 17395367}

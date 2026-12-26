@@ -1,0 +1,2 @@
+2026-12-26T17:43:58+03:00 feat_40_40/eval
+{'utterances': 415, 'wer': 87.507, 'cer': 56.667, 'sub': 2336, 'del': 365, 'ins': 283, 'rtf': 0.045, 'params': 704130, 'left': 21, 'right': 12, 'frontend': 'pcm16-16000-mfcc40-d0-25ms-10ms-povey-v1', 'pdfs': 450}

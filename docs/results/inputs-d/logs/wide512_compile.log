@@ -1,0 +1,2 @@
+2026-12-26T18:25:53+03:00 wide512/compile
+Готово: {"out_dir": "<repo>\\models\\inputsD\\wide512", "family": "context-tdnnf", "pdfs": 450, "params": 2169666, "sentences": 1686504, "words": 73795, "states": 10736812, "arcs": 17278991}

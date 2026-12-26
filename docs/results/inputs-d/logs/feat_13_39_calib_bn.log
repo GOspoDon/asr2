@@ -1,0 +1,4 @@
+2026-12-26T15:23:08+03:00 feat_13_39/calib_bn
+=== Стадия: calib_bn (resume=True) ===
+[calib_bn] Послойная калибровка 14 BN-слоёв на 1500 чистых записях (47 батчей)...
+[calib_bn] Сохранено: <repo>\runs\inputsD\configs\..\..\..\runs\inputsD\feat_13_39\context_bn_calib.pt

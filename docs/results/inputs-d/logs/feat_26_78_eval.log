@@ -1,0 +1,2 @@
+2026-12-26T16:29:08+03:00 feat_26_78/eval
+{'utterances': 415, 'wer': 85.894, 'cer': 53.786, 'sub': 2353, 'del': 268, 'ins': 308, 'rtf': 0.0409, 'params': 713858, 'left': 23, 'right': 14, 'frontend': 'pcm16-16000-mfcc26-d2-25ms-10ms-povey-v1', 'pdfs': 450}

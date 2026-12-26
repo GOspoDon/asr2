@@ -1,0 +1,3 @@
+id,utterances,wer,cer,sub,del,ins,rtf,params,left,right,frontend,pdfs
+D,128,46.298,25.152,475,92,77,0.0371,724610,23,14,pcm16-16000-mfcc40-25ms-10ms-povey-v1,450
+wide512,128,41.337,21.075,412,79,84,0.0458,2169666,23,14,pcm16-16000-mfcc40-25ms-10ms-povey-v1,450
