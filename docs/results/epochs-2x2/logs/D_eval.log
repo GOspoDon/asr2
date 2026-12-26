@@ -1,0 +1,2 @@
+2026-12-26T13:38:20+03:00 D/eval
+{'utterances': 415, 'wer': 85.601, 'cer': 54.026, 'sub': 2297, 'del': 310, 'ins': 312, 'rtf': 0.0418, 'params': 724610, 'left': 23, 'right': 14, 'frontend': 'pcm16-16000-mfcc40-25ms-10ms-povey-v1', 'pdfs': 450}

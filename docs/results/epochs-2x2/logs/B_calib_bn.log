@@ -1,0 +1,4 @@
+2026-12-26T12:23:09+03:00 B/calib_bn
+=== Стадия: calib_bn (resume=True) ===
+[calib_bn] Послойная калибровка 14 BN-слоёв на 1500 чистых записях (47 батчей)...
+[calib_bn] Сохранено: <repo>\runs\epoch2x2\configs\..\..\..\runs\epoch2x2\B\context_bn_calib.pt

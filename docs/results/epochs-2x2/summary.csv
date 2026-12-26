@@ -1,0 +1,5 @@
+id,ce_epochs,lfmmi_epochs,bn_source,utterances,wer,cer,sub,del,ins,rtf,params,left,right,frontend,pdfs,new_seconds
+A,1,3,A,415,98.739,81.254,1300,2065,2,0.0546,724610,23,14,pcm16-16000-mfcc40-25ms-10ms-povey-v1,450,
+B,10,3,B,415,91.584,62.379,2448,503,172,0.0489,724610,23,14,pcm16-16000-mfcc40-25ms-10ms-povey-v1,450,1103.49
+C,1,10,A,415,89.091,58.343,2414,328,296,0.0452,724610,23,14,pcm16-16000-mfcc40-25ms-10ms-povey-v1,450,1955.6
+D,10,10,B,415,85.601,54.026,2297,310,312,0.0418,724610,23,14,pcm16-16000-mfcc40-25ms-10ms-povey-v1,450,1872.8

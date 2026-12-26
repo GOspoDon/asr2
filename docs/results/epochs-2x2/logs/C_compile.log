@@ -1,0 +1,2 @@
+2026-12-26T13:05:27+03:00 C/compile
+Готово: {"out_dir": "<repo>\\models\\epoch2x2\\C", "family": "context-tdnnf", "pdfs": 450, "params": 724610, "sentences": 1686504, "words": 73795, "states": 10736812, "arcs": 17278991}
