@@ -1,0 +1,15 @@
+iteration,id,factor,value,frontend_id,model_dir,utterances,wer,cer,sub,del,ins,rtf,params,left,right,frontend,pdfs
+1,base,base,256/64/10/large/40-120,pcm16-16000-mfcc40-25ms-10ms-povey-v1,<repo>\models\hparam\iter1_base,415,98.739,81.254,1300,2065,2,0.0546,724610,23,14,pcm16-16000-mfcc40-25ms-10ms-povey-v1,450
+1,rank32,rank,32,pcm16-16000-mfcc40-25ms-10ms-povey-v1,<repo>\models\hparam\iter1_rank32,415,99.619,91.257,566,2831,0,0.0459,437890,23,14,pcm16-16000-mfcc40-25ms-10ms-povey-v1,450
+1,rank48,rank,48,pcm16-16000-mfcc40-25ms-10ms-povey-v1,<repo>\models\hparam\iter1_rank48,415,99.707,88.642,775,2618,7,0.0495,581250,23,14,pcm16-16000-mfcc40-25ms-10ms-povey-v1,450
+1,rank96,rank,96,pcm16-16000-mfcc40-25ms-10ms-povey-v1,<repo>\models\hparam\iter1_rank96,415,99.15,81.539,1417,1946,18,0.0532,1011330,23,14,pcm16-16000-mfcc40-25ms-10ms-povey-v1,450
+1,stride_narrow,strides,narrow,pcm16-16000-mfcc40-25ms-10ms-povey-v1,<repo>\models\hparam\iter1_stride_narrow,415,99.443,86.781,887,2504,0,0.0504,806530,12,12,pcm16-16000-mfcc40-25ms-10ms-povey-v1,450
+1,stride_wide,strides,wide,pcm16-16000-mfcc40-25ms-10ms-povey-v1,<repo>\models\hparam\iter1_stride_wide,415,99.472,82.125,1545,1810,37,0.0533,740994,27,21,pcm16-16000-mfcc40-25ms-10ms-povey-v1,450
+1,stride_causal,strides,causal,pcm16-16000-mfcc40-25ms-10ms-povey-v1,<repo>\models\hparam\iter1_stride_causal,415,99.12,86.031,1067,2308,5,0.0529,675458,23,5,pcm16-16000-mfcc40-25ms-10ms-povey-v1,450
+1,layers6,layers,6,pcm16-16000-mfcc40-25ms-10ms-povey-v1,<repo>\models\hparam\iter1_layers6,415,98.944,83.07,1288,2080,6,0.0461,477826,13,7,pcm16-16000-mfcc40-25ms-10ms-povey-v1,450
+1,layers8,layers,8,pcm16-16000-mfcc40-25ms-10ms-povey-v1,<repo>\models\hparam\iter1_layers8,415,99.355,87.471,900,2488,0,0.0524,609410,19,13,pcm16-16000-mfcc40-25ms-10ms-povey-v1,450
+1,layers12,layers,12,pcm16-16000-mfcc40-25ms-10ms-povey-v1,<repo>\models\hparam\iter1_layers12,415,99.326,88.887,782,2605,0,0.0582,839810,27,15,pcm16-16000-mfcc40-25ms-10ms-povey-v1,450
+2,feat_13_39,frontend,13/39,pcm16-16000-mfcc13-d2-25ms-10ms-povey-v1,<repo>\models\hparam\iter2_feat_13_39,415,98.974,92.723,549,2826,0,0.0522,703874,23,14,pcm16-16000-mfcc13-d2-25ms-10ms-povey-v1,450
+2,feat_26_78,frontend,26/78,pcm16-16000-mfcc26-d2-25ms-10ms-povey-v1,<repo>\models\hparam\iter2_feat_26_78,415,99.413,83.19,1202,2185,3,0.056,713858,23,14,pcm16-16000-mfcc26-d2-25ms-10ms-povey-v1,450
+2,feat_40_80,frontend,40/80,pcm16-16000-mfcc40-d1-25ms-10ms-povey-v1,<repo>\models\hparam\iter2_feat_40_80,415,99.062,87.936,802,2576,0,0.0506,714370,22,13,pcm16-16000-mfcc40-d1-25ms-10ms-povey-v1,450
+2,feat_40_40,frontend,40/40,pcm16-16000-mfcc40-d0-25ms-10ms-povey-v1,<repo>\models\hparam\iter2_feat_40_40,415,98.944,83.38,1204,2166,4,0.0517,704130,21,12,pcm16-16000-mfcc40-d0-25ms-10ms-povey-v1,450

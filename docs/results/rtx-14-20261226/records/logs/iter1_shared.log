@@ -1,0 +1,21 @@
++ <repo>\.venv-train\Scripts\python.exe -u -m training.train_pipeline --config <repo>\training\configs\hparam\iter1_shared.json --stage mono,align_clean,tree --resume
+=== Стадия: mono (resume=True) ===
+[mono] Записей: 3338/3339, фонем: 43, параметров: 170539, устройство: cuda
+[mono] epoch 1/4 step 50/420 loss=3.5043 lr=9.73e-04 (0.13s)
+[mono] epoch 1/4 step 100/420 loss=3.4426 lr=8.95e-04 (0.13s)
+[mono] epoch 1/4 step 105/420 loss=3.4911 lr=8.85e-04 (0.05s)
+[mono] epoch 2/4 step 150/420 loss=2.1936 lr=7.76e-04 (0.14s)
+[mono] epoch 2/4 step 200/420 loss=2.3558 lr=6.33e-04 (0.13s)
+[mono] epoch 2/4 step 210/420 loss=1.9915 lr=6.03e-04 (0.04s)
+[mono] epoch 3/4 step 250/420 loss=2.0347 lr=4.85e-04 (0.09s)
+[mono] epoch 3/4 step 300/420 loss=1.9575 lr=3.53e-04 (0.12s)
+[mono] epoch 3/4 step 315/420 loss=2.0365 lr=3.19e-04 (0.04s)
+[mono] epoch 4/4 step 350/420 loss=1.9864 lr=2.55e-04 (0.10s)
+[mono] epoch 4/4 step 400/420 loss=1.8943 lr=2.05e-04 (0.12s)
+[mono] epoch 4/4 step 420/420 loss=1.7486 lr=2.00e-04 (0.04s)
+[mono] Сохранён финальный чекпоинт: <repo>\training\configs\hparam\..\..\..\runs\hparam\iter1_shared\mono\mono_final.pt
+=== Стадия: align_clean (resume=True) ===
+[align_clean] Выровнено 2000/3339 (успешно=2000, ошибок=0)
+[align_clean] Готово: {"total_input": 3339, "alignment_failed": 0, "dropped_low_ll": 50, "kept_utterances": 3289, "drop_fraction": 0.015, "ll_threshold": -3.19307, "triphone_contexts": 7075}
+=== Стадия: tree (resume=True) ===
+[tree] Построено дерево <repo>\training\configs\hparam\..\..\..\runs\hparam\iter1_shared\tree.json: pdf_count=450 (цель max_pdfs=450, min_frames=200)

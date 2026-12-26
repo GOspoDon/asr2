@@ -1,0 +1,13 @@
+{
+  "stage": "done",
+  "start": "2026-12-26T05:12:01+03:00",
+  "pid": 11196,
+  "error": "",
+  "python": "3.13.17",
+  "sha": "d338345a64331e935fd07b326ed47f618f253afd",
+  "torch": "2.11.0+cu128",
+  "cuda": "12.8",
+  "gpu": "NVIDIA GeForce RTX 5080",
+  "log": "<repo>\\runs\\hparam\\logs\\eval_20261226_051201.log",
+  "updated": "2026-12-26T08:30:53+03:00"
+}

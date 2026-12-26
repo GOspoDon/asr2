@@ -1,0 +1,9 @@
+{
+  "total_input": 3339,
+  "alignment_failed": 0,
+  "dropped_low_ll": 50,
+  "kept_utterances": 3289,
+  "drop_fraction": 0.015,
+  "ll_threshold": -3.28121,
+  "triphone_contexts": 7106
+}

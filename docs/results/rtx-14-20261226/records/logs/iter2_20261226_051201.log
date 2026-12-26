@@ -1,0 +1,197 @@
+Записано конфигов: 15 в <repo>\training\configs\hparam
++ <repo>\.venv-train\Scripts\python.exe -u -m training.train_pipeline --config <repo>\training\configs\hparam\iter2_feat_13_39.json --stage all --resume
+=== Стадия: mono (resume=True) ===
+[mono] Записей: 3338/3339, фонем: 43, параметров: 154987, устройство: cuda
+[mono] epoch 1/4 step 50/420 loss=3.4274 lr=9.73e-04 (0.12s)
+[mono] epoch 1/4 step 100/420 loss=3.3866 lr=8.95e-04 (0.11s)
+[mono] epoch 1/4 step 105/420 loss=3.4765 lr=8.85e-04 (0.04s)
+[mono] epoch 2/4 step 150/420 loss=2.0763 lr=7.76e-04 (0.14s)
+[mono] epoch 2/4 step 200/420 loss=2.2442 lr=6.33e-04 (0.12s)
+[mono] epoch 2/4 step 210/420 loss=2.0020 lr=6.03e-04 (0.04s)
+[mono] epoch 3/4 step 250/420 loss=2.0736 lr=4.85e-04 (0.09s)
+[mono] epoch 3/4 step 300/420 loss=1.9064 lr=3.53e-04 (0.12s)
+[mono] epoch 3/4 step 315/420 loss=2.0045 lr=3.19e-04 (0.04s)
+[mono] epoch 4/4 step 350/420 loss=1.9654 lr=2.55e-04 (0.10s)
+[mono] epoch 4/4 step 400/420 loss=1.8503 lr=2.05e-04 (0.13s)
+[mono] epoch 4/4 step 420/420 loss=1.7410 lr=2.00e-04 (0.05s)
+[mono] Сохранён финальный чекпоинт: <repo>\training\configs\hparam\..\..\..\runs\hparam\iter2\feat_13_39\mono\mono_final.pt
+=== Стадия: align_clean (resume=True) ===
+[align_clean] Выровнено 2000/3339 (успешно=2000, ошибок=0)
+[align_clean] Готово: {"total_input": 3339, "alignment_failed": 0, "dropped_low_ll": 50, "kept_utterances": 3289, "drop_fraction": 0.015, "ll_threshold": -3.28121, "triphone_contexts": 7106}
+=== Стадия: tree (resume=True) ===
+[tree] Построено дерево <repo>\training\configs\hparam\..\..\..\runs\hparam\iter2\feat_13_39\tree.json: pdf_count=450 (цель max_pdfs=450, min_frames=200)
+=== Стадия: context_ce (resume=True) ===
+[context_ce] Записей: 3289, PDF: 450, экспортируемых параметров: 703874, устройство: cuda
+[context_ce] epoch 1/1 step 50/103 loss=5.3956 lr=1.00e-03 (0.27s)
+[context_ce] epoch 1/1 step 100/103 loss=4.8121 lr=2.11e-04 (0.22s)
+[context_ce] epoch 1/1 step 103/103 loss=5.1000 lr=2.01e-04 (0.17s)
+[context_ce] Сохранён финальный чекпоинт: <repo>\training\configs\hparam\..\..\..\runs\hparam\iter2\feat_13_39\context_ce\context_ce_final.pt
+=== Стадия: calib_bn (resume=True) ===
+[calib_bn] Послойная калибровка 14 BN-слоёв на 1500 чистых записях (47 батчей)...
+[calib_bn] Сохранено: <repo>\training\configs\hparam\..\..\..\runs\hparam\iter2\feat_13_39\context_bn_calib.pt
+=== Стадия: context_lfmmi (resume=True) ===
+[context_lfmmi] epoch 1/3 step 50/618 lfmmi=1.0099 xent=4.2396 lr=3.00e-04 (0.98s)
+[context_lfmmi] epoch 1/3 step 100/618 lfmmi=0.8971 xent=4.5520 lr=2.95e-04 (0.71s)
+[context_lfmmi] epoch 1/3 step 150/618 lfmmi=0.9607 xent=4.2083 lr=2.80e-04 (0.43s)
+[context_lfmmi] epoch 1/3 step 200/618 lfmmi=0.9019 xent=4.5274 lr=2.57e-04 (0.84s)
+[context_lfmmi] epoch 1/3 step 206/618 lfmmi=0.9576 xent=4.4481 lr=2.53e-04 (1.09s)
+[context_lfmmi] epoch 2/3 step 250/618 lfmmi=1.0086 xent=4.8184 lr=2.26e-04 (0.87s)
+[context_lfmmi] epoch 2/3 step 300/618 lfmmi=0.9757 xent=4.5098 lr=1.91e-04 (1.10s)
+[context_lfmmi] epoch 2/3 step 350/618 lfmmi=0.9175 xent=4.5082 lr=1.54e-04 (0.83s)
+[context_lfmmi] epoch 2/3 step 400/618 lfmmi=0.9428 xent=4.3655 lr=1.18e-04 (0.97s)
+[context_lfmmi] epoch 2/3 step 412/618 lfmmi=0.8550 xent=4.2234 lr=1.09e-04 (1.29s)
+[context_lfmmi] epoch 3/3 step 450/618 lfmmi=0.8379 xent=4.2285 lr=8.48e-05 (1.08s)
+[context_lfmmi] epoch 3/3 step 500/618 lfmmi=0.9466 xent=4.6006 lr=5.82e-05 (0.85s)
+[context_lfmmi] epoch 3/3 step 550/618 lfmmi=0.7833 xent=4.1859 lr=3.97e-05 (0.98s)
+[context_lfmmi] epoch 3/3 step 600/618 lfmmi=0.8826 xent=4.3465 lr=3.07e-05 (1.05s)
+[context_lfmmi] epoch 3/3 step 618/618 lfmmi=0.9453 xent=4.6263 lr=3.00e-05 (0.46s)
+[context_lfmmi] Сохранён финальный чекпоинт: <repo>\training\configs\hparam\..\..\..\runs\hparam\iter2\feat_13_39\context_final.pt
++ <repo>\.venv-train\Scripts\python.exe -m training.compile_bundle --checkpoint <repo>\runs\hparam\iter2\feat_13_39\context_final.pt --tree <repo>\runs\hparam\iter2\feat_13_39\tree.json --lm-dir <repo>\data\lm_ru_75k --out <repo>\models\hparam\iter2_feat_13_39 --beam 14.0 --max-active 3500 --lm-scale 1.0 --word-cost 0.0 --min-trailing-silence 1.0
+Готово: {"out_dir": "<repo>\\models\\hparam\\iter2_feat_13_39", "family": "context-tdnnf", "pdfs": 450, "params": 703874, "sentences": 1686504, "words": 73795, "states": 10862406, "arcs": 17467382}
++ <repo>\.venv-train\Scripts\python.exe -u -m training.train_pipeline --config <repo>\training\configs\hparam\iter2_feat_26_78.json --stage all --resume
+=== Стадия: mono (resume=True) ===
+[mono] Записей: 3338/3339, фонем: 43, параметров: 162475, устройство: cuda
+[mono] epoch 1/4 step 50/420 loss=3.4703 lr=9.73e-04 (0.12s)
+[mono] epoch 1/4 step 100/420 loss=3.4153 lr=8.95e-04 (0.11s)
+[mono] epoch 1/4 step 105/420 loss=3.4879 lr=8.85e-04 (0.04s)
+[mono] epoch 2/4 step 150/420 loss=2.1237 lr=7.76e-04 (0.14s)
+[mono] epoch 2/4 step 200/420 loss=2.3112 lr=6.33e-04 (0.12s)
+[mono] epoch 2/4 step 210/420 loss=2.0227 lr=6.03e-04 (0.04s)
+[mono] epoch 3/4 step 250/420 loss=2.0213 lr=4.85e-04 (0.09s)
+[mono] epoch 3/4 step 300/420 loss=1.9491 lr=3.53e-04 (0.12s)
+[mono] epoch 3/4 step 315/420 loss=2.0196 lr=3.19e-04 (0.04s)
+[mono] epoch 4/4 step 350/420 loss=1.9594 lr=2.55e-04 (0.10s)
+[mono] epoch 4/4 step 400/420 loss=1.8875 lr=2.05e-04 (0.12s)
+[mono] epoch 4/4 step 420/420 loss=1.7394 lr=2.00e-04 (0.04s)
+[mono] Сохранён финальный чекпоинт: <repo>\training\configs\hparam\..\..\..\runs\hparam\iter2\feat_26_78\mono\mono_final.pt
+=== Стадия: align_clean (resume=True) ===
+[align_clean] Выровнено 2000/3339 (успешно=2000, ошибок=0)
+[align_clean] Готово: {"total_input": 3339, "alignment_failed": 0, "dropped_low_ll": 50, "kept_utterances": 3289, "drop_fraction": 0.015, "ll_threshold": -3.19031, "triphone_contexts": 7090}
+=== Стадия: tree (resume=True) ===
+[tree] Построено дерево <repo>\training\configs\hparam\..\..\..\runs\hparam\iter2\feat_26_78\tree.json: pdf_count=450 (цель max_pdfs=450, min_frames=200)
+=== Стадия: context_ce (resume=True) ===
+[context_ce] Записей: 3289, PDF: 450, экспортируемых параметров: 713858, устройство: cuda
+[context_ce] epoch 1/1 step 50/103 loss=5.2287 lr=1.00e-03 (0.28s)
+[context_ce] epoch 1/1 step 100/103 loss=4.8887 lr=2.11e-04 (0.22s)
+[context_ce] epoch 1/1 step 103/103 loss=4.5974 lr=2.01e-04 (0.19s)
+[context_ce] Сохранён финальный чекпоинт: <repo>\training\configs\hparam\..\..\..\runs\hparam\iter2\feat_26_78\context_ce\context_ce_final.pt
+=== Стадия: calib_bn (resume=True) ===
+[calib_bn] Послойная калибровка 14 BN-слоёв на 1500 чистых записях (47 батчей)...
+[calib_bn] Сохранено: <repo>\training\configs\hparam\..\..\..\runs\hparam\iter2\feat_26_78\context_bn_calib.pt
+=== Стадия: context_lfmmi (resume=True) ===
+[context_lfmmi] epoch 1/3 step 50/618 lfmmi=1.0396 xent=4.3777 lr=3.00e-04 (0.97s)
+[context_lfmmi] epoch 1/3 step 100/618 lfmmi=0.9165 xent=4.3354 lr=2.95e-04 (1.10s)
+[context_lfmmi] epoch 1/3 step 150/618 lfmmi=0.8164 xent=4.0712 lr=2.80e-04 (0.72s)
+[context_lfmmi] epoch 1/3 step 200/618 lfmmi=0.8832 xent=4.1642 lr=2.57e-04 (0.92s)
+[context_lfmmi] epoch 1/3 step 206/618 lfmmi=0.9464 xent=4.5092 lr=2.53e-04 (0.54s)
+[context_lfmmi] epoch 2/3 step 250/618 lfmmi=0.8785 xent=3.9324 lr=2.26e-04 (0.66s)
+[context_lfmmi] epoch 2/3 step 300/618 lfmmi=0.9824 xent=4.2331 lr=1.91e-04 (1.09s)
+[context_lfmmi] epoch 2/3 step 350/618 lfmmi=0.7295 xent=3.6600 lr=1.54e-04 (0.85s)
+[context_lfmmi] epoch 2/3 step 400/618 lfmmi=0.9257 xent=4.1466 lr=1.18e-04 (0.99s)
+[context_lfmmi] epoch 2/3 step 412/618 lfmmi=0.7543 xent=3.8312 lr=1.09e-04 (1.20s)
+[context_lfmmi] epoch 3/3 step 450/618 lfmmi=0.8361 xent=4.1065 lr=8.48e-05 (0.91s)
+[context_lfmmi] epoch 3/3 step 500/618 lfmmi=0.9098 xent=4.0518 lr=5.82e-05 (0.92s)
+[context_lfmmi] epoch 3/3 step 550/618 lfmmi=0.8016 xent=4.0449 lr=3.97e-05 (0.97s)
+[context_lfmmi] epoch 3/3 step 600/618 lfmmi=0.8174 xent=3.9825 lr=3.07e-05 (1.05s)
+[context_lfmmi] epoch 3/3 step 618/618 lfmmi=0.8470 xent=4.0029 lr=3.00e-05 (0.61s)
+[context_lfmmi] Сохранён финальный чекпоинт: <repo>\training\configs\hparam\..\..\..\runs\hparam\iter2\feat_26_78\context_final.pt
++ <repo>\.venv-train\Scripts\python.exe -m training.compile_bundle --checkpoint <repo>\runs\hparam\iter2\feat_26_78\context_final.pt --tree <repo>\runs\hparam\iter2\feat_26_78\tree.json --lm-dir <repo>\data\lm_ru_75k --out <repo>\models\hparam\iter2_feat_26_78 --beam 14.0 --max-active 3500 --lm-scale 1.0 --word-cost 0.0 --min-trailing-silence 1.0
+Готово: {"out_dir": "<repo>\\models\\hparam\\iter2_feat_26_78", "family": "context-tdnnf", "pdfs": 450, "params": 713858, "sentences": 1686504, "words": 73795, "states": 10814396, "arcs": 17395367}
++ <repo>\.venv-train\Scripts\python.exe -u -m training.train_pipeline --config <repo>\training\configs\hparam\iter2_feat_40_80.json --stage all --resume
+=== Стадия: mono (resume=True) ===
+[mono] Записей: 3338/3339, фонем: 43, параметров: 162859, устройство: cuda
+[mono] epoch 1/4 step 50/420 loss=3.5072 lr=9.73e-04 (0.11s)
+[mono] epoch 1/4 step 100/420 loss=3.4617 lr=8.95e-04 (0.11s)
+[mono] epoch 1/4 step 105/420 loss=3.5000 lr=8.85e-04 (0.04s)
+[mono] epoch 2/4 step 150/420 loss=2.2115 lr=7.76e-04 (0.13s)
+[mono] epoch 2/4 step 200/420 loss=2.3698 lr=6.33e-04 (0.12s)
+[mono] epoch 2/4 step 210/420 loss=2.0191 lr=6.03e-04 (0.04s)
+[mono] epoch 3/4 step 250/420 loss=2.1084 lr=4.85e-04 (0.09s)
+[mono] epoch 3/4 step 300/420 loss=1.9588 lr=3.53e-04 (0.11s)
+[mono] epoch 3/4 step 315/420 loss=2.0682 lr=3.19e-04 (0.04s)
+[mono] epoch 4/4 step 350/420 loss=2.0096 lr=2.55e-04 (0.10s)
+[mono] epoch 4/4 step 400/420 loss=1.9116 lr=2.05e-04 (0.12s)
+[mono] epoch 4/4 step 420/420 loss=1.7407 lr=2.00e-04 (0.04s)
+[mono] Сохранён финальный чекпоинт: <repo>\training\configs\hparam\..\..\..\runs\hparam\iter2\feat_40_80\mono\mono_final.pt
+=== Стадия: align_clean (resume=True) ===
+[align_clean] Выровнено 2000/3339 (успешно=2000, ошибок=0)
+[align_clean] Готово: {"total_input": 3339, "alignment_failed": 0, "dropped_low_ll": 50, "kept_utterances": 3289, "drop_fraction": 0.015, "ll_threshold": -3.24863, "triphone_contexts": 7099}
+=== Стадия: tree (resume=True) ===
+[tree] Построено дерево <repo>\training\configs\hparam\..\..\..\runs\hparam\iter2\feat_40_80\tree.json: pdf_count=450 (цель max_pdfs=450, min_frames=200)
+=== Стадия: context_ce (resume=True) ===
+[context_ce] Записей: 3289, PDF: 450, экспортируемых параметров: 714370, устройство: cuda
+[context_ce] epoch 1/1 step 50/103 loss=5.3100 lr=1.00e-03 (0.27s)
+[context_ce] epoch 1/1 step 100/103 loss=4.6972 lr=2.11e-04 (0.22s)
+[context_ce] epoch 1/1 step 103/103 loss=4.8133 lr=2.01e-04 (0.24s)
+[context_ce] Сохранён финальный чекпоинт: <repo>\training\configs\hparam\..\..\..\runs\hparam\iter2\feat_40_80\context_ce\context_ce_final.pt
+=== Стадия: calib_bn (resume=True) ===
+[calib_bn] Послойная калибровка 14 BN-слоёв на 1500 чистых записях (47 батчей)...
+[calib_bn] Сохранено: <repo>\training\configs\hparam\..\..\..\runs\hparam\iter2\feat_40_80\context_bn_calib.pt
+=== Стадия: context_lfmmi (resume=True) ===
+[context_lfmmi] epoch 1/3 step 50/618 lfmmi=0.9610 xent=4.0347 lr=3.00e-04 (0.98s)
+[context_lfmmi] epoch 1/3 step 100/618 lfmmi=0.8779 xent=4.3130 lr=2.95e-04 (0.72s)
+[context_lfmmi] epoch 1/3 step 150/618 lfmmi=0.8771 xent=4.1292 lr=2.80e-04 (0.70s)
+[context_lfmmi] epoch 1/3 step 200/618 lfmmi=0.9131 xent=4.4881 lr=2.57e-04 (0.94s)
+[context_lfmmi] epoch 1/3 step 206/618 lfmmi=0.9572 xent=4.3728 lr=2.53e-04 (0.66s)
+[context_lfmmi] epoch 2/3 step 250/618 lfmmi=0.9479 xent=4.0886 lr=2.26e-04 (0.66s)
+[context_lfmmi] epoch 2/3 step 300/618 lfmmi=1.0521 xent=4.3833 lr=1.91e-04 (0.91s)
+[context_lfmmi] epoch 2/3 step 350/618 lfmmi=0.7720 xent=4.5545 lr=1.54e-04 (0.89s)
+[context_lfmmi] epoch 2/3 step 400/618 lfmmi=0.9381 xent=4.0540 lr=1.18e-04 (1.01s)
+[context_lfmmi] epoch 2/3 step 412/618 lfmmi=0.8491 xent=3.9495 lr=1.09e-04 (0.95s)
+[context_lfmmi] epoch 3/3 step 450/618 lfmmi=0.9014 xent=4.2735 lr=8.48e-05 (0.92s)
+[context_lfmmi] epoch 3/3 step 500/618 lfmmi=0.9095 xent=4.0966 lr=5.82e-05 (0.83s)
+[context_lfmmi] epoch 3/3 step 550/618 lfmmi=0.8418 xent=4.0083 lr=3.97e-05 (0.98s)
+[context_lfmmi] epoch 3/3 step 600/618 lfmmi=0.8339 xent=4.0325 lr=3.07e-05 (0.95s)
+[context_lfmmi] epoch 3/3 step 618/618 lfmmi=0.8255 xent=4.0864 lr=3.00e-05 (0.43s)
+[context_lfmmi] Сохранён финальный чекпоинт: <repo>\training\configs\hparam\..\..\..\runs\hparam\iter2\feat_40_80\context_final.pt
++ <repo>\.venv-train\Scripts\python.exe -m training.compile_bundle --checkpoint <repo>\runs\hparam\iter2\feat_40_80\context_final.pt --tree <repo>\runs\hparam\iter2\feat_40_80\tree.json --lm-dir <repo>\data\lm_ru_75k --out <repo>\models\hparam\iter2_feat_40_80 --beam 14.0 --max-active 3500 --lm-scale 1.0 --word-cost 0.0 --min-trailing-silence 1.0
+Готово: {"out_dir": "<repo>\\models\\hparam\\iter2_feat_40_80", "family": "context-tdnnf", "pdfs": 450, "params": 714370, "sentences": 1686504, "words": 73795, "states": 10756220, "arcs": 17308103}
++ <repo>\.venv-train\Scripts\python.exe -u -m training.train_pipeline --config <repo>\training\configs\hparam\iter2_feat_40_40.json --stage all --resume
+=== Стадия: mono (resume=True) ===
+[mono] Записей: 3338/3339, фонем: 43, параметров: 155179, устройство: cuda
+[mono] epoch 1/4 step 50/420 loss=3.4790 lr=9.73e-04 (0.11s)
+[mono] epoch 1/4 step 100/420 loss=3.4572 lr=8.95e-04 (0.11s)
+[mono] epoch 1/4 step 105/420 loss=3.4848 lr=8.85e-04 (0.04s)
+[mono] epoch 2/4 step 150/420 loss=2.1361 lr=7.76e-04 (0.13s)
+[mono] epoch 2/4 step 200/420 loss=2.3592 lr=6.33e-04 (0.11s)
+[mono] epoch 2/4 step 210/420 loss=2.0627 lr=6.03e-04 (0.04s)
+[mono] epoch 3/4 step 250/420 loss=2.0945 lr=4.85e-04 (0.09s)
+[mono] epoch 3/4 step 300/420 loss=1.9776 lr=3.53e-04 (0.11s)
+[mono] epoch 3/4 step 315/420 loss=2.0671 lr=3.19e-04 (0.04s)
+[mono] epoch 4/4 step 350/420 loss=2.0234 lr=2.55e-04 (0.10s)
+[mono] epoch 4/4 step 400/420 loss=1.9332 lr=2.05e-04 (0.12s)
+[mono] epoch 4/4 step 420/420 loss=1.7014 lr=2.00e-04 (0.04s)
+[mono] Сохранён финальный чекпоинт: <repo>\training\configs\hparam\..\..\..\runs\hparam\iter2\feat_40_40\mono\mono_final.pt
+=== Стадия: align_clean (resume=True) ===
+[align_clean] Выровнено 2000/3339 (успешно=2000, ошибок=0)
+[align_clean] Готово: {"total_input": 3339, "alignment_failed": 0, "dropped_low_ll": 50, "kept_utterances": 3289, "drop_fraction": 0.015, "ll_threshold": -3.26813, "triphone_contexts": 7050}
+=== Стадия: tree (resume=True) ===
+[tree] Построено дерево <repo>\training\configs\hparam\..\..\..\runs\hparam\iter2\feat_40_40\tree.json: pdf_count=450 (цель max_pdfs=450, min_frames=200)
+=== Стадия: context_ce (resume=True) ===
+[context_ce] Записей: 3289, PDF: 450, экспортируемых параметров: 704130, устройство: cuda
+[context_ce] epoch 1/1 step 50/103 loss=5.2528 lr=1.00e-03 (0.28s)
+[context_ce] epoch 1/1 step 100/103 loss=4.6243 lr=2.11e-04 (0.23s)
+[context_ce] epoch 1/1 step 103/103 loss=4.6831 lr=2.01e-04 (0.20s)
+[context_ce] Сохранён финальный чекпоинт: <repo>\training\configs\hparam\..\..\..\runs\hparam\iter2\feat_40_40\context_ce\context_ce_final.pt
+=== Стадия: calib_bn (resume=True) ===
+[calib_bn] Послойная калибровка 14 BN-слоёв на 1500 чистых записях (47 батчей)...
+[calib_bn] Сохранено: <repo>\training\configs\hparam\..\..\..\runs\hparam\iter2\feat_40_40\context_bn_calib.pt
+=== Стадия: context_lfmmi (resume=True) ===
+[context_lfmmi] epoch 1/3 step 50/618 lfmmi=1.0466 xent=4.2930 lr=3.00e-04 (0.70s)
+[context_lfmmi] epoch 1/3 step 100/618 lfmmi=0.9171 xent=4.0927 lr=2.95e-04 (1.07s)
+[context_lfmmi] epoch 1/3 step 150/618 lfmmi=0.8789 xent=3.7716 lr=2.80e-04 (0.87s)
+[context_lfmmi] epoch 1/3 step 200/618 lfmmi=0.9363 xent=4.1648 lr=2.57e-04 (0.80s)
+[context_lfmmi] epoch 1/3 step 206/618 lfmmi=0.8691 xent=4.1701 lr=2.53e-04 (0.67s)
+[context_lfmmi] epoch 2/3 step 250/618 lfmmi=0.8631 xent=3.9213 lr=2.26e-04 (0.61s)
+[context_lfmmi] epoch 2/3 step 300/618 lfmmi=0.8170 xent=4.1412 lr=1.91e-04 (1.02s)
+[context_lfmmi] epoch 2/3 step 350/618 lfmmi=0.8283 xent=3.6243 lr=1.54e-04 (0.82s)
+[context_lfmmi] epoch 2/3 step 400/618 lfmmi=1.0125 xent=4.1308 lr=1.18e-04 (0.87s)
+[context_lfmmi] epoch 2/3 step 412/618 lfmmi=0.8884 xent=4.0219 lr=1.09e-04 (1.06s)
+[context_lfmmi] epoch 3/3 step 450/618 lfmmi=0.7687 xent=3.7889 lr=8.48e-05 (0.77s)
+[context_lfmmi] epoch 3/3 step 500/618 lfmmi=0.8020 xent=3.8626 lr=5.82e-05 (1.04s)
+[context_lfmmi] epoch 3/3 step 550/618 lfmmi=0.7805 xent=3.9328 lr=3.97e-05 (0.90s)
+[context_lfmmi] epoch 3/3 step 600/618 lfmmi=0.7729 xent=3.8477 lr=3.07e-05 (0.91s)
+[context_lfmmi] epoch 3/3 step 618/618 lfmmi=0.9507 xent=4.0719 lr=3.00e-05 (1.95s)
+[context_lfmmi] Сохранён финальный чекпоинт: <repo>\training\configs\hparam\..\..\..\runs\hparam\iter2\feat_40_40\context_final.pt
++ <repo>\.venv-train\Scripts\python.exe -m training.compile_bundle --checkpoint <repo>\runs\hparam\iter2\feat_40_40\context_final.pt --tree <repo>\runs\hparam\iter2\feat_40_40\tree.json --lm-dir <repo>\data\lm_ru_75k --out <repo>\models\hparam\iter2_feat_40_40 --beam 14.0 --max-active 3500 --lm-scale 1.0 --word-cost 0.0 --min-trailing-silence 1.0
+Готово: {"out_dir": "<repo>\\models\\hparam\\iter2_feat_40_40", "family": "context-tdnnf", "pdfs": 450, "params": 704130, "sentences": 1686504, "words": 73795, "states": 10734562, "arcs": 17275616}

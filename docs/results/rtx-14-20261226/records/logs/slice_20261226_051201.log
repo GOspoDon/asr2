@@ -1,0 +1,28 @@
+{
+  "source": "<repo>\\data\\corpus_250h",
+  "train": {
+    "utterances": 3339,
+    "hours": 5.0043,
+    "sources": {
+      "golos_crowd": 0.1783,
+      "golos_farfield": 0.0579,
+      "rulibrispeech": 1.9461,
+      "sova_rudevices": 1.6688,
+      "taiga_speech": 1.1532
+    }
+  },
+  "dev": {
+    "utterances": 415,
+    "hours": 0.5035,
+    "sources": {
+      "golos_golos_crowd": 0.0914,
+      "golos_golos_farfield": 0.0709,
+      "ruls_rulibrispeech": 0.1708,
+      "sova_sova_rudevices": 0.1703
+    }
+  },
+  "seed": 42,
+  "train_hours_target": 5.0,
+  "dev_minutes_target": 30.0,
+  "rirs_noises_dir": "<repo>\\data\\corpus_250h\\augment_rirs_noises"
+}
