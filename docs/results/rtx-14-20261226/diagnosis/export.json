@@ -1,0 +1,63 @@
+{
+  "scale": 1.0,
+  "identical_tensors": 66,
+  "step": 618,
+  "train": {
+    "n": 64,
+    "stats": {
+      "torch_vs_offline_same_features": {
+        "max_abs": 5.7220458984375e-06,
+        "frames": 11523,
+        "top1_diff": 0,
+        "mean_abs": 3.565927210713573e-07
+      },
+      "torch_vs_offline": {
+        "max_abs": 0.00012826919555664062,
+        "frames": 11523,
+        "top1_diff": 0,
+        "mean_abs": 6.758617049889111e-07
+      },
+      "torch_vs_stream": {
+        "max_abs": 0.00012731552124023438,
+        "frames": 11523,
+        "top1_diff": 0,
+        "mean_abs": 6.867050746456166e-07
+      },
+      "offline_vs_stream": {
+        "max_abs": 5.7220458984375e-06,
+        "frames": 11523,
+        "top1_diff": 0,
+        "mean_abs": 3.4793898920870856e-07
+      }
+    }
+  },
+  "dev": {
+    "n": 415,
+    "stats": {
+      "torch_vs_offline_same_features": {
+        "max_abs": 6.198883056640625e-06,
+        "frames": 60327,
+        "top1_diff": 0,
+        "mean_abs": 3.48463961282727e-07
+      },
+      "torch_vs_offline": {
+        "max_abs": 0.00020581483840942383,
+        "frames": 60327,
+        "top1_diff": 0,
+        "mean_abs": 6.17215607116951e-07
+      },
+      "torch_vs_stream": {
+        "max_abs": 0.00020581483840942383,
+        "frames": 60327,
+        "top1_diff": 0,
+        "mean_abs": 6.216057769472059e-07
+      },
+      "offline_vs_stream": {
+        "max_abs": 5.7220458984375e-06,
+        "frames": 60327,
+        "top1_diff": 0,
+        "mean_abs": 3.2990192567081214e-07
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+model,split,scale,beam,words,oov,wer,errors,substitutions,deletions,insertions,empty
+base,dev,0.5,14,583,38,99.142,578,99,479,0,0
+base,dev,1,14,583,38,98.628,575,206,369,0,0
+base,dev,1,28,583,38,98.628,575,206,369,0,0
+base,dev,2,14,583,38,99.485,580,362,210,8,0
+base,train,1,14,722,34,97.23,702,323,378,1,0
+release,dev,1,14,583,38,46.998,274,199,65,10,0
+release,train,1,14,722,34,23.961,173,112,49,12,0
