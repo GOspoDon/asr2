@@ -1,0 +1,130 @@
+{
+  "sources": {
+    "rus.bz2": {
+      "raw": 1245428,
+      "eligible": 1140405,
+      "eligible_tokens": 6479484,
+      "accepted": 1084342,
+      "tokens": 6109790,
+      "oov_sentences": 56063,
+      "blocked_e11": 163,
+      "duplicate": 17199,
+      "sha256": "181b90d39926bc991fb90c8cb616e09fb6f8d0157e5190d653752af0e59515e2"
+    },
+    "a.conllu": {
+      "raw": 25377,
+      "eligible": 17597,
+      "eligible_tokens": 177797,
+      "oov_sentences": 6292,
+      "accepted": 11305,
+      "tokens": 98822,
+      "duplicate": 276,
+      "blocked_e11": 1,
+      "sha256": "d12f8d99e1370fad142fdbd5aea387715249bc34bf5494c5d6dd63c795dfa85e"
+    },
+    "b.conllu": {
+      "raw": 18328,
+      "eligible": 11692,
+      "eligible_tokens": 147614,
+      "accepted": 5643,
+      "tokens": 62599,
+      "oov_sentences": 6049,
+      "duplicate": 71,
+      "sha256": "82c0b23692ff0ebcdb7e53d40d74396b75dc92a076e4c0a014c1f32e10cb14ac"
+    },
+    "c.conllu": {
+      "raw": 19166,
+      "eligible": 13861,
+      "eligible_tokens": 166891,
+      "accepted": 6831,
+      "tokens": 71956,
+      "oov_sentences": 7030,
+      "duplicate": 457,
+      "blocked_e11": 1,
+      "sha256": "9a6301fd797395b2b7c5fbc25880f445248ba04571e4cc691e38a2fd3130e738"
+    },
+    "d.conllu": {
+      "raw": 29362,
+      "eligible": 23651,
+      "eligible_tokens": 232685,
+      "accepted": 14183,
+      "tokens": 117780,
+      "duplicate": 421,
+      "oov_sentences": 9468,
+      "blocked_e11": 1,
+      "sha256": "6bc5c4ce2e7389f6956373c8e565ba63a3501206988dbf6b64dcb1305be79021"
+    },
+    "e.conllu": {
+      "raw": 27257,
+      "eligible": 23436,
+      "eligible_tokens": 199083,
+      "accepted": 17175,
+      "tokens": 132492,
+      "oov_sentences": 6261,
+      "duplicate": 472,
+      "blocked_e11": 4,
+      "sha256": "07bab379f51eafb3aedc46fd77a1a96a01d3d8931186387a373d8a6c2689b02d"
+    },
+    "golos_full/train": {
+      "raw": 1080730,
+      "eligible": 688354,
+      "eligible_tokens": 3975345,
+      "accepted": 591833,
+      "tokens": 3430489,
+      "blocked_e11": 85646,
+      "oov_sentences": 96521,
+      "duplicate": 120889,
+      "sha256": "884c32afd6c356d20492c66098e0f64eccf5fa54e0d7e3fbd2ce696e29a545e9"
+    },
+    "E12/train": {
+      "raw": 5797,
+      "eligible": 73,
+      "eligible_tokens": 1018,
+      "accepted": 40,
+      "tokens": 509,
+      "oov_sentences": 33,
+      "duplicate": 5724,
+      "sha256": "1ff6feb739ec8b2c5d6c32d7f98acc64cfa2b9934bd83424da43e4f1ea723e7f"
+    },
+    "train": {
+      "raw": 7992,
+      "blocked_e11": 719,
+      "duplicate": 5770,
+      "sha256": "17637e3ce577fcb30e7fa53e151833d2d29474efd0eef4edca726926d6188246"
+    }
+  },
+  "lengths": {
+    "4": 343084,
+    "3": 237911,
+    "5": 358371,
+    "8": 118224,
+    "9": 71037,
+    "6": 285192,
+    "11": 26777,
+    "15": 4705,
+    "7": 192095,
+    "14": 6701,
+    "13": 9904,
+    "12": 15316,
+    "10": 48579,
+    "16": 3414,
+    "18": 2002,
+    "20": 1166,
+    "21": 960,
+    "19": 1487,
+    "23": 572,
+    "22": 770,
+    "17": 2604,
+    "24": 481
+  },
+  "targets": [
+    100000,
+    500000,
+    1000000,
+    3000000,
+    5000000,
+    10000000
+  ],
+  "vocab": 249998,
+  "unique_test": 118
+}
