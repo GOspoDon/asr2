@@ -1,0 +1,15 @@
+{
+  "base": "64000da9fb83cdb9bdde1de5d218a2c5bb987525",
+  "os": "Windows",
+  "release": "11",
+  "cpu": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+  "logical_cpu": 16,
+  "python": "3.13.0",
+  "versions": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "numba": "0.68.1",
+    "soundfile": "0.14.0",
+    "threadpoolctl": "3.8.0"
+  }
+}

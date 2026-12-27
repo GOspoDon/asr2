@@ -1,0 +1,63 @@
+{
+  "beam": [
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    25,
+    30
+  ],
+  "languages": [
+    {
+      "order": 2,
+      "lm_scale": 0.6
+    },
+    {
+      "order": 2,
+      "lm_scale": 1.0
+    },
+    {
+      "order": 3,
+      "lm_scale": 0.8
+    },
+    {
+      "order": 3,
+      "lm_scale": 1.0
+    }
+  ],
+  "max_active": 3000,
+  "min_active": 200,
+  "extra": {
+    "order": 3,
+    "lm_scale": 0.8,
+    "beam": [
+      10,
+      15,
+      20,
+      25,
+      30
+    ],
+    "max_active": [
+      3000,
+      6000,
+      12000
+    ]
+  },
+  "alpha": 10,
+  "word_cost": 0,
+  "acoustic_scale": 1,
+  "endpoint": false,
+  "tokens": 10000000,
+  "vocab": 249998,
+  "graph": "vosk-model-small-ru-0.22",
+  "acoustic": "russian",
+  "workers": 4,
+  "threads_blas": 1,
+  "batch_size": 5
+}
