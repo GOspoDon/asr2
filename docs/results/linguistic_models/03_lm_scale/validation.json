@@ -1,0 +1,79 @@
+{
+  "signature": "991794898acff9f1ae75de3207d190e78e566c0ba4b86c33d3408908b4f678d8",
+  "training_sha256": "739b4b6511ce1856f85f8e4190b14596ac0efc2f4da51bd9d570a81e4ed1fef4",
+  "manifest_sha256": "0f25b1a3ab337031275689883c57a3268467432eaa27eec298b46bee9f39d8a0",
+  "synthetic_max_error": 3.018973968593741e-07,
+  "matching_unit_hypotheses": {
+    "2": 150,
+    "3": 150
+  },
+  "stable": {
+    "2": [
+      [
+        0.6,
+        0.7,
+        0.8
+      ]
+    ],
+    "3": [
+      [
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9
+      ]
+    ]
+  },
+  "beam10": {
+    "configurations": 38,
+    "records": 5700,
+    "completed": 5700,
+    "checked_scores": 5700
+  },
+  "beam20": {
+    "configurations": 8,
+    "records": 1200,
+    "completed": 1200,
+    "checked_scores": 1200
+  },
+  "equal_hypotheses_scale_0.0": 116,
+  "equal_hypotheses_scale_1.0": 104,
+  "zero_different_uids": [
+    "u001",
+    "u005",
+    "u011",
+    "u012",
+    "u014",
+    "u020",
+    "u035",
+    "u058",
+    "u071",
+    "u084",
+    "u085",
+    "u096",
+    "u111",
+    "u115",
+    "u118",
+    "u119",
+    "u120",
+    "u123",
+    "u124",
+    "u126",
+    "u127",
+    "u128",
+    "u132",
+    "u134",
+    "u136",
+    "u137",
+    "u138",
+    "u143",
+    "u144",
+    "u145",
+    "u146",
+    "u147",
+    "u149",
+    "u150"
+  ],
+  "zero_weights_and_topology_verified": true
+}

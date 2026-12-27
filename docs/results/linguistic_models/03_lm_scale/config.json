@@ -1,0 +1,70 @@
+{
+  "beam": 10.0,
+  "lm_scale": [
+    0.0,
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    1.0,
+    1.1,
+    1.2,
+    1.4,
+    1.6,
+    1.8,
+    2.0,
+    2.5,
+    3.0
+  ],
+  "word_cost": 0.0,
+  "seed": 42,
+  "acoustic_scale": 1,
+  "min_active": 200,
+  "max_active": 3000,
+  "endpoint": false,
+  "alpha": 10,
+  "orders": [
+    2,
+    3
+  ],
+  "vocab": 249998,
+  "splits": {
+    "golos_dev": 50,
+    "golos_test": 60,
+    "voxforge_dev": 20,
+    "voxforge_test": 20
+  },
+  "acoustic": "russian",
+  "graph": "vosk-model-small-ru-0.22",
+  "threads_blas": 1,
+  "targets": [
+    10000000
+  ],
+  "shares_per_thousand": {
+    "tatoeba": 610,
+    "taiga": 48,
+    "golos": 342
+  },
+  "execution": "parallel_records",
+  "workers": 4,
+  "control_beam": 20,
+  "control_scales": {
+    "2": [
+      0.4,
+      0.5,
+      0.6,
+      1.0
+    ],
+    "3": [
+      0.5,
+      0.7,
+      0.8,
+      1.0
+    ]
+  }
+}
