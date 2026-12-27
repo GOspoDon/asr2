@@ -11,5 +11,8 @@ dist/
 .pytest_cache/
 
 /data/
-/experiments/
+/experiments/*
+!/experiments/linguistic_models/
+/experiments/linguistic_models/*
+!/experiments/linguistic_models/*.py
 web/.saved_dirs.json

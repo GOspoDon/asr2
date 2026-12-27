@@ -1,0 +1,136 @@
+{
+  "max_mass_error": {
+    "0": 1.9834087483516782e-08,
+    "1": 4.449576485043849e-09,
+    "2": 6.219759374204159e-09,
+    "3": 1.2520592118647755e-08
+  },
+  "manual": 1.8787708462176849,
+  "computed": 1.8787708282470703,
+  "pushed": 1.8787708282470703,
+  "training_sha256": "75ecc2e3e5255454b7c0a5a1214346986af168c4720304adac68da8ea81e2dd7",
+  "filtered_sha256": "ca925c8d2856ac5a8cf71a0f2c5945a18a7f79bd4cef2fad80f41ad0671998bd",
+  "ref_files": {
+    "dev": "48731a422752cb5f1a261dc9b8d25a23ac823111fc80899c74f035730acbcca7",
+    "test": "226eb617d4e161ae30df40adc07418a03a27e84137748c5e4dd7bb5d8706ee64",
+    "E12/dev": "063cb9d1957c339a7c5708905e3d534e080e80da17c46c2de69e26f576837079",
+    "E12/test": "53499707b8f53cf049cd87bb2fcefc4504b18207bcc44b7915aad7b405e7732a"
+  },
+  "raw_sentences": 167553,
+  "raw_tokens": 1282067,
+  "raw_types": 120779,
+  "oov_tokens": 47053,
+  "matched": 0,
+  "overlap_after": 0,
+  "train_sentences": 135223,
+  "train_tokens": 898922,
+  "unique_ngrams": [
+    72179,
+    387756,
+    521881
+  ],
+  "vocab": 249998,
+  "test_unique": 118,
+  "same_transitions": true,
+  "same_word_ids": true,
+  "source_files": {
+    "rus.bz2": {
+      "url": "https://downloads.tatoeba.org/exports/per_language/rus/rus_sentences_detailed.tsv.bz2",
+      "license": "CC-BY-2.0-FR",
+      "sha256": "181b90d39926bc991fb90c8cb616e09fb6f8d0157e5190d653752af0e59515e2",
+      "eligible": 1140405,
+      "kept": 100000
+    },
+    "a.conllu": {
+      "url": "https://raw.githubusercontent.com/UniversalDependencies/UD_Russian-Taiga/r2.17/ru_taiga-ud-train-a.conllu",
+      "license": "CC-BY-SA-4.0",
+      "sha256": "d12f8d99e1370fad142fdbd5aea387715249bc34bf5494c5d6dd63c795dfa85e",
+      "eligible": 17597,
+      "kept": 14000
+    },
+    "b.conllu": {
+      "url": "https://raw.githubusercontent.com/UniversalDependencies/UD_Russian-Taiga/r2.17/ru_taiga-ud-train-b.conllu",
+      "license": "CC-BY-SA-4.0",
+      "sha256": "82c0b23692ff0ebcdb7e53d40d74396b75dc92a076e4c0a014c1f32e10cb14ac",
+      "eligible": 11692,
+      "kept": 11692
+    },
+    "c.conllu": {
+      "url": "https://raw.githubusercontent.com/UniversalDependencies/UD_Russian-Taiga/r2.17/ru_taiga-ud-train-c.conllu",
+      "license": "CC-BY-SA-4.0",
+      "sha256": "9a6301fd797395b2b7c5fbc25880f445248ba04571e4cc691e38a2fd3130e738",
+      "eligible": 13861,
+      "kept": 13861
+    },
+    "d.conllu": {
+      "url": "https://raw.githubusercontent.com/UniversalDependencies/UD_Russian-Taiga/r2.17/ru_taiga-ud-train-d.conllu",
+      "license": "CC-BY-SA-4.0",
+      "sha256": "6bc5c4ce2e7389f6956373c8e565ba63a3501206988dbf6b64dcb1305be79021",
+      "eligible": 23651,
+      "kept": 14000
+    },
+    "e.conllu": {
+      "url": "https://raw.githubusercontent.com/UniversalDependencies/UD_Russian-Taiga/r2.17/ru_taiga-ud-train-e.conllu",
+      "license": "CC-BY-SA-4.0",
+      "sha256": "07bab379f51eafb3aedc46fd77a1a96a01d3d8931186387a373d8a6c2689b02d",
+      "eligible": 23436,
+      "kept": 14000
+    }
+  },
+  "model_hash": {
+    "models/russian/manifest.json": "be55e798ee04912b10a2b196286c7be49b8a28367976a29194abe837490facbe",
+    "models/vosk-model-small-ru-0.22/graph/HCLr.fst": "0b096f4676f306aa3e60d2244ef1e24c5c699b8794acf3c3946b59bcc9dca831",
+    "models/vosk-model-small-ru-0.22/graph/Gr.fst": "189b4f67c69eb34b9d8b47b12f184665e5445667ca5264579b61c6b9eb2cef1e",
+    "models/vosk-model-small-ru-0.22/graph/disambig_tid.int": "c3af3dbc5eb301c4b282480d785c04b1642a8db83210a12332e9790e50146fd2"
+  },
+  "smoke_errors": {
+    "russian": {
+      "u001": 0,
+      "u051": 0,
+      "u111": 4
+    },
+    "stock": {
+      "u001": 0,
+      "u051": 0,
+      "u111": 4
+    },
+    "0": {
+      "u001": 6,
+      "u051": 4,
+      "u111": 7
+    },
+    "1": {
+      "u001": 7,
+      "u051": 3,
+      "u111": 6
+    },
+    "2": {
+      "u001": 6,
+      "u051": 3,
+      "u111": 3
+    },
+    "3": {
+      "u001": 6,
+      "u051": 4,
+      "u111": 3
+    }
+  },
+  "control_differences": [
+    "u015",
+    "u046",
+    "u090",
+    "u095",
+    "u098",
+    "u117",
+    "u119",
+    "u120",
+    "u127",
+    "u139",
+    "u142",
+    "u149"
+  ],
+  "records": 900,
+  "smoke_matches": true,
+  "unique_audio": 150,
+  "checked_score_hashes": 900
+}

@@ -115,15 +115,20 @@ def match(lm, state, word):
             return -1, np.inf
         cost += backoff[s]
         s = parent[s]
-    dest = 0
-    while True:
-        child = lookup(context, tree, dest, word)
+    dest = lookup(context, tree, 0, word)
+    if dest < 0:
+        return 0, cost
+    # Each parent drops the oldest word. Extend the new history with
+    # the newest word first, then walk back towards older words.
+    stop = 0
+    while state != stop and tree[dest] != tree[dest + 1]:
+        node = state
+        while parent[node] != stop:
+            node = parent[node]
+        child = lookup(context, tree, dest, context[node])
         if child < 0:
             break
-        dest = child
-        if not state:
-            break
-        word, state = context[state], parent[state]
+        dest, stop = child, node
     return dest, cost
 
 

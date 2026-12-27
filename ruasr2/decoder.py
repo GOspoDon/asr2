@@ -27,6 +27,8 @@ def compact(history, links):
         links[i] = move[links[i]]
 
 
+# Numba caches the imported match() inside this kernel. Bump this marker
+# when changing the suffix traversal in openfst.py (history order v2).
 @njit(cache=True)
 def advance(
     offsets,

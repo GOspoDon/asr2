@@ -1,0 +1,27 @@
+{
+  "beam": 10.0,
+  "lm_scale": 1.0,
+  "word_cost": 0.0,
+  "seed": 42,
+  "acoustic_scale": 1,
+  "min_active": 200,
+  "max_active": 3000,
+  "endpoint": false,
+  "alpha": 10,
+  "orders": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "vocab": 249998,
+  "splits": {
+    "golos_dev": 50,
+    "golos_test": 60,
+    "voxforge_dev": 20,
+    "voxforge_test": 20
+  },
+  "acoustic": "russian",
+  "graph": "vosk-model-small-ru-0.22",
+  "threads_blas": 1
+}
