@@ -41,7 +41,7 @@ def decode(d, scores):
     return d.best(True)[0], active, complete
 
 
-def worker(name, args):
+def worker(name, args, *, training_path=None):
     rows = list(csv.DictReader((OUT/'dataset_manifest.csv').open(encoding='utf8')))
     if args.smoke:
         rows = [rows[i] for i in [0,50,110]]
@@ -56,8 +56,14 @@ def worker(name, args):
     if name.isdigit():
         vocab = vocabulary(m)
         assert set(vocab)==set(ids.values())
-        train = [[ids[w] for w in line.split()] for line in
-                 (CACHE/'train.txt').read_text(encoding='utf8').splitlines()]
+        if training_path is None:
+            train = [[ids[w] for w in line.split()] for line in
+                     (CACHE/'train.txt').read_text(encoding='utf8').splitlines()]
+        else:
+            # Share the vocabulary's integer objects between all occurrences.
+            by_label = {str(i): i for i in vocab}
+            with training_path.open(encoding='ascii') as f:
+                train = [[by_label[w] for w in line.split()] for line in f]
         seen = {w for line in train for w in line}
         begin = time.perf_counter()
         start,lm = build(vocab,train,int(name))
@@ -117,9 +123,12 @@ def worker(name, args):
         if (i+1)%25==0:
             print(name,i+1,flush=True)
     tag = ('smoke_' if args.smoke else '')+name
-    dump(CACHE/(tag+'.json'),dict(rows=result,fingerprints=fingerprints,
-                                peak_mib=peak(),lm_bytes=size,build_s=duration,
-                                beam=args.beam,lm_scale=args.lm_scale,word_cost=args.word_cost))
+    data = dict(rows=result,fingerprints=fingerprints,
+                peak_mib=peak(),lm_bytes=size,build_s=duration,
+                beam=args.beam,lm_scale=args.lm_scale,word_cost=args.word_cost)
+    if training_path is not None:
+        return data
+    dump(CACHE/(tag+'.json'),data)
 
 
 if __name__=='__main__':

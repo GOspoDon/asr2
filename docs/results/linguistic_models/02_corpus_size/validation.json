@@ -1,0 +1,22 @@
+{
+  "configurations": 19,
+  "records": 2850,
+  "corpus_rows": 57,
+  "completed_paths": 2850,
+  "checked_score_hashes": 2850,
+  "pilot_control_equal": true,
+  "nested_bytes": true,
+  "quotas_equal": true,
+  "reference_matches_in_training": 0,
+  "pilot_manifest_sha256": "0f25b1a3ab337031275689883c57a3268467432eaa27eec298b46bee9f39d8a0",
+  "audit_inventory_sha256": "5b802edf30f200038c6d7a3fa92f2a7c0280d474e9b241361ded32848ecd9bf0",
+  "model_hash": {
+    "models/russian/manifest.json": "be55e798ee04912b10a2b196286c7be49b8a28367976a29194abe837490facbe",
+    "models/vosk-model-small-ru-0.22/graph/HCLr.fst": "0b096f4676f306aa3e60d2244ef1e24c5c699b8794acf3c3946b59bcc9dca831",
+    "models/vosk-model-small-ru-0.22/graph/Gr.fst": "189b4f67c69eb34b9d8b47b12f184665e5445667ca5264579b61c6b9eb2cef1e",
+    "models/vosk-model-small-ru-0.22/graph/disambig_tid.int": "c3af3dbc5eb301c4b282480d785c04b1642a8db83210a12332e9790e50146fd2"
+  },
+  "independent_nll_max_abs_error": 6.08930628231974e-06,
+  "coverage_count_check": true,
+  "independently_checked_sentences": 1818
+}
