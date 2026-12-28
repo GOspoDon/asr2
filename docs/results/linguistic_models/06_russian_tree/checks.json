@@ -1,0 +1,8 @@
+{
+  "phone_edges": 4918,
+  "context_edges": 18722,
+  "synthetic_trace": [
+    "a"
+  ],
+  "canonical_phones": 42
+}

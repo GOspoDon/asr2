@@ -1,0 +1,25 @@
+{
+  "beam04_signature": "0728dcfa0c3e25e01159876b2e4f9608b1bbedabd171cd8c284392f0dde59593",
+  "contexts_checked": 41006,
+  "pairs": 4927,
+  "phone": {
+    "states": 4919,
+    "arcs": 19672,
+    "pairs": 4918,
+    "edges": 4918
+  },
+  "context": {
+    "states": 4104,
+    "arcs": 45246,
+    "pairs": 3901,
+    "edges": 18722
+  },
+  "hashes": {
+    "tree": "c98f7f9411ce81ff31575dbfba65beea43c550485a57c80a2937bb9fbe48abd3",
+    "phones.txt": "ac16734061a9e0ee7ed413d0bee17f2a95cbb40bfe205a4dc23e8e783eab0ff9",
+    "final.mdl": "7453936e3cf00709d5304e994a4bebf02dddbb311abf935ae62f10c946fe15c6",
+    "transition.npz": "36808ab339c6e3027c45c05a66ff990d6a1ae88327d85ce80599ed5e45b31b25",
+    "HCLr.fst": "0b096f4676f306aa3e60d2244ef1e24c5c699b8794acf3c3946b59bcc9dca831",
+    "proxy.json": "71eca3465111a2088284be46fbd499d01d963a56522936a02cfa3db1977a2533"
+  }
+}

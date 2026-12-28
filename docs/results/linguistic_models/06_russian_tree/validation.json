@@ -1,0 +1,15 @@
+{
+  "signature": "8462d79d5058ee4da49b34b60f65da2eee5a0147531ea5252fff144b86eae6b0",
+  "decoder": {
+    "beam": 14,
+    "min-active": 200,
+    "max-active": 3000
+  },
+  "configurations": 18,
+  "recordings": 150,
+  "decodes": 2700,
+  "corpus_rows": 54,
+  "matched_04": 600,
+  "unfinished": 0,
+  "proxy_phones": 6534
+}
