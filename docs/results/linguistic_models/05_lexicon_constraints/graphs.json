@@ -1,0 +1,29 @@
+{
+  "lex": {
+    "states": 1449559,
+    "arcs": 3149115
+  },
+  "context": {
+    "states": 16150,
+    "arcs": 59993
+  },
+  "phone": {
+    "states": 1500,
+    "arcs": 5997
+  },
+  "contexts": 14998,
+  "context_pdfs": 1499,
+  "native": 67697,
+  "extended": 182301,
+  "train_sha256": "739b4b6511ce1856f85f8e4190b14596ac0efc2f4da51bd9d570a81e4ed1fef4",
+  "lm_sha256": {
+    "2": "61f0d7519a98acaeabe6438b6116d851825b1492602682003c5a60eab8e72aad",
+    "3": "42de0062d4c8c3d138711f9833052d9593829d49dc9bc7b8d2d47799f1f6cbeb"
+  },
+  "proxy_sha256": "71eca3465111a2088284be46fbd499d01d963a56522936a02cfa3db1977a2533",
+  "model": {
+    "manifest.json": "704da6a71957219961c9a430b3caf79c10f19ecd8b42f91c3d60ecda6d0879ab",
+    "tree.json": "1f62d3548beb8199ce9ef2b84b996dd88b58d83e76216fb65dedf90831326932",
+    "lexicon.txt": "3b44ad736d0661bad547724b36745bcd70d2de889687bef296b8960c07fd39d8"
+  }
+}

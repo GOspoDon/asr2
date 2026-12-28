@@ -1,0 +1,19 @@
+{
+  "signature": "db5ff9dbf88a50421b237f523b7c1bfb8710c1d9b908b76ff279d53edf02dbaa",
+  "decoder": {
+    "beam": 14,
+    "min-active": 200,
+    "max-active": 3000
+  },
+  "configurations": 18,
+  "recordings": 150,
+  "decodes": 2700,
+  "unique_audio": 150,
+  "corpus_rows": 54,
+  "phones_used": 42,
+  "model": {
+    "model.json": "374af63846b5f7186f8bb8cdb572f720bd5bba7b8f2dd0cd989110e1dc36008f",
+    "weights.npz": "c658118363aef24fd1539da32824276fd7d6ac8c85be0e6791f3fb5783ed961a",
+    "transition.npz": "06bfcae8ed566d8046d19ee6a1e19dddc50553a89ee443b2f1f624eef66f179d"
+  }
+}

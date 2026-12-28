@@ -1,0 +1,34 @@
+{
+  "language": {
+    "max_mass_error": {
+      "0": 1.9834087483516782e-08,
+      "1": 4.449576485043849e-09,
+      "2": 6.219759374204159e-09,
+      "3": 1.2520592118647755e-08
+    },
+    "manual": 1.8787708462176849,
+    "computed": 1.8787708282470703,
+    "pushed": 1.8787708282470703
+  },
+  "russian": {
+    "tids": 9854,
+    "phones": 202,
+    "pdfs": 2112,
+    "ambiguous": 1576,
+    "states": 358679,
+    "arcs": 1157633,
+    "labels": 7331,
+    "odd_loops": 358491
+  },
+  "phone_two_frames": [
+    "a",
+    "a"
+  ],
+  "phone_p_two_frames": [
+    "a"
+  ],
+  "verified_triples": 14998,
+  "max_potential_residual": 9.5367431640625e-07,
+  "labels": 249998,
+  "homophone_excess": 2281
+}
